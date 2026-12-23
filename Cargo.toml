@@ -1,0 +1,13 @@
+[package]
+name="noteghost"
+version="0.1.0"
+edition="2021"
+license="MIT"
+
+[dependencies]
+crc32fast="1"
+sha2="0.10"
+clap={version="4", features=["derive"]}
+[target.'cfg(windows)'.dependencies]
+eframe={version="0.31",default-features=false,features=["glow","default_fonts"]}
+rfd="0.15"

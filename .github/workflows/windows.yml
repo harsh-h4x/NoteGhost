@@ -1,0 +1,56 @@
+name: Windows
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --locked
+      - run: cargo build --release --locked
+      - name: Verify recovery and package the portable app
+        shell: pwsh
+        run: |
+          .\target\release\noteghost.exe examples\demo.bin --out recovered
+          if ($LASTEXITCODE -ne 0) { throw "CLI failed" }
+          $text = Get-Content (Get-ChildItem recovered -Filter *.txt).FullName -Raw -Encoding utf8
+          if ($text -cne 'NoteGhost • Demo 😀!') { throw "Unexpected recovered text" }
+          New-Item -ItemType Directory -Path portable | Out-Null
+          Copy-Item target/release/noteghost.exe portable/NoteGhost.exe
+          Copy-Item README.md,LICENSE,examples -Destination portable -Recurse
+          Compress-Archive portable/* NoteGhost-Windows-x64.zip
+          $hash = (Get-FileHash NoteGhost-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  NoteGhost-Windows-x64.zip" | Set-Content SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: |
+            NoteGhost-Windows-x64.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
+  preview:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'f482642c87bec7f6ef40d65e21284f459db3b8f5'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-package
+      - name: Publish v0.1.0 and verify both uploaded assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          sha256sum -c SHA256SUMS.txt
+          gh release create v0.1.0 NoteGhost-Windows-x64.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "NoteGhost v0.1.0 — Windows x64 preview" --notes "Extract NoteGhost-Windows-x64.zip and launch NoteGhost.exe. Try examples/demo.bin first. This unsigned preview reads retained Windows 11 Notepad TabState data. Windows CLI and parser tested in CI. Interactive GUI validation is pending."
+          gh release download v0.1.0 --dir verified
+          cd verified
+          cmp ../SHA256SUMS.txt SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
