@@ -1,0 +1,29 @@
+{
+  "version": "1.0.0-rc.1",
+  "description": "Release candidate: local read-only Windows Notepad artifact and NTFS text recovery with evidence exports.",
+  "homepage": "https://github.com/harsh-h4x/NoteGhost",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/NoteGhost-1.0.0-rc.1-Windows-x64.zip",
+      "hash": "b1a1c9722fdc743b1947bcb6a32b3196f9519175b6dbff3c0acf5caf18e389fa"
+    }
+  },
+  "bin": [
+    [
+      "NoteGhost.exe",
+      "noteghost"
+    ],
+    [
+      "NoteGhost-CLI.exe",
+      "noteghost-cli"
+    ]
+  ],
+  "shortcuts": [
+    [
+      "NoteGhost.exe",
+      "NoteGhost (Release Candidate)"
+    ]
+  ],
+  "notes": "Unsigned release candidate. Native Windows GUI and live-drive testing remain pending. Use authorized, copied artifacts and verify checksums. Do not disable SmartScreen."
+}
