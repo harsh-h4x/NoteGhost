@@ -3,11 +3,31 @@
   <h1>NoteGhost</h1>
   <p><strong>Recover what remains. Document what you can prove.</strong></p>
   <p>Local, read-only Windows Notepad artifact recovery and evidence review.</p>
-  <p><a href="https://github.com/harsh-h4x/NoteGhost/releases">Releases</a> · <a href="docs/USER_GUIDE.md">User guide</a> · <a href="docs/VALIDATION.md">Validation</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+  <p><a href="https://github.com/harsh-h4x/NoteGhost/releases/tag/v1.0.0-rc.1"><strong>Download preview</strong></a> · <a href="docs/PACKAGES.md">Packages</a> · <a href="docs/USER_GUIDE.md">User guide</a> · <a href="docs/VALIDATION.md">Validation</a> · <a href="https://github.com/harsh-h4x/NoteGhost/labels/good%20first%20issue">Help build it</a></p>
   <p>Windows 11 x64 GUI · Offline cross-platform CLI · MIT License · 1.0.0-rc.1</p>
 </div>
 
 > **Release candidate.** This project recovers surviving artifacts; it does not guarantee undelete. The Windows executable is unsigned. See the validation matrix for what has and has not been tested.
+
+## See it in 30 seconds
+
+<div align="center">
+  <img src="assets/NoteGhost-CLI-demo.gif" width="840" alt="Real NoteGhost Linux CLI run on a bundled synthetic sample: evidence export, unchanged source and SHA-256 manifest verification">
+</div>
+
+[Download the MP4 demonstration](assets/NoteGhost-CLI-demo.mp4) · [Read the technical launch article](docs/RELEASE_ARTICLE.md).
+
+This is an actual run of the released Linux CLI on a public synthetic sample, not a live-drive or Windows GUI test. The unsigned manifest checks export integrity, not evidence authenticity.
+
+## Choose your installation
+
+| Platform | Get started |
+| --- | --- |
+| Windows 11 x64 | [Download GUI and CLI preview](https://github.com/harsh-h4x/NoteGhost/releases/tag/v1.0.0-rc.1) or use the project-hosted Scoop bucket |
+| Linux / WSL amd64 | [Direct CLI download](https://github.com/harsh-h4x/NoteGhost/releases/tag/v1.0.0-rc.1), Debian/Kali package, or [public GHCR CLI container](https://github.com/users/harsh-h4x/packages/container/package/noteghost-cli) |
+| Developers | [Build from source](#build-and-test) or see [all packaging options](docs/PACKAGES.md) |
+
+`docker pull ghcr.io/harsh-h4x/noteghost-cli:1.0.0-rc.1` (Linux amd64 CLI only). Microsoft WinGet [PR #517218](https://github.com/microsoft/winget-pkgs/pull/517218) passed automated package validation; final moderator approval is still pending.
 
 ## Why NoteGhost?
 
@@ -42,7 +62,7 @@ scoop bucket add noteghost https://github.com/harsh-h4x/NoteGhost
 scoop install noteghost/noteghost
 ```
 
-This is our project-hosted Scoop bucket. The manifest has been schema-validated and the published hashes checked; native Windows package installation has not been tested. WinGet manifests are prepared but not yet listed in the official catalog. For Debian, Cargo installation from the tagged source and other distribution details, see [package distribution](docs/PACKAGES.md).
+This is our project-hosted Scoop bucket. The manifest has been schema-validated and the published hashes checked; native Windows package installation has not been tested. WinGet manifests have passed automated validation and await moderator approval; they are not yet listed in the official catalog. For Debian, Cargo installation from the tagged source and other distribution details, see [package distribution](docs/PACKAGES.md).
 
 ## Repeatable command-line investigations
 
@@ -90,6 +110,8 @@ Windows PowerShell: `$env:NG_STAGED_NTFS = "$PWD\staged.img"; cargo test --locke
 The optional external TabState samples are **not** required. The bundled fixtures are disposable synthetic examples. See [fixture provenance](docs/FIXTURES.md) and [evidence from this release](docs/VALIDATION.md).
 
 ## Improve NoteGhost
+
+**New to the project?** Start with one of these small, independent tasks: [cross-platform checksum checklist](https://github.com/harsh-h4x/NoteGhost/issues/2), [feature request template](https://github.com/harsh-h4x/NoteGhost/issues/3), or [keyboard accessibility review checklist](https://github.com/harsh-h4x/NoteGhost/issues/4). [See all good first issues](https://github.com/harsh-h4x/NoteGhost/labels/good%20first%20issue).
 
 Have a parser compatibility issue, false positive, missing recovery, or an idea? Open a GitHub issue with a synthetic example and version information. Contributions that improve forensic correctness, input handling, reproducible tests and usability are especially welcome. See [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md), and [CHANGELOG](CHANGELOG.md).
 
