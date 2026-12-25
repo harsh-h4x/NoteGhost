@@ -15,7 +15,7 @@
   <img src="assets/NoteGhost-CLI-demo.gif" width="840" alt="Real NoteGhost Linux CLI run on a bundled synthetic sample: evidence export, unchanged source and SHA-256 manifest verification">
 </div>
 
-[Download the MP4 demonstration](assets/NoteGhost-CLI-demo.mp4) · [Read the technical launch article](docs/RELEASE_ARTICLE.md).
+[Download the MP4 demonstration](assets/NoteGhost-CLI-demo.mp4) · [Read the technical launch article](docs/RELEASE_ARTICLE.md) · [Join the launch discussion](https://github.com/harsh-h4x/NoteGhost/discussions/5).
 
 This is an actual run of the released Linux CLI on a public synthetic sample, not a live-drive or Windows GUI test. The unsigned manifest checks export integrity, not evidence authenticity.
 
