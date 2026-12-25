@@ -34,13 +34,13 @@ On Windows only, add `--bin noteghost` to build the GUI as well. This command in
 
 ## WinGet (manifest preview)
 
-The [three WinGet manifests](../packaging/winget) for `HarshH4X.NoteGhost.Preview` passed the Microsoft 1.10.0 JSON schemas. The installer checksum and nested executable paths were checked against the published ZIP. They have not yet been submitted to the official WinGet catalog. Test installation/uninstallation on a Windows 11 x64 VM before submitting to Microsoft. The local manifest feature must be enabled according to the official WinGet docs if testing locally.
+The [three WinGet manifests](../packaging/winget) for `HarshH4X.NoteGhost.Preview` passed the Microsoft 1.10.0 JSON schemas. The installer checksum and nested executable paths were checked against the published ZIP. The same manifests were upgraded to the 1.28.0 schema and [submitted to the Microsoft community WinGet catalog](https://github.com/microsoft/winget-pkgs/pull/517218). Review and validation are pending. Test installation/uninstallation on a Windows 11 x64 VM. The local manifest feature must be enabled according to the official WinGet docs if testing locally.
 
 ## Registry status
 
 - GitHub Releases: published and all asset hashes verified.
 - Scoop: project-owned manifest published, Windows install test pending.
-- WinGet: manifest prepared and schema-validated; Windows install test and community submission pending.
+- WinGet: official catalog submission [#517218](https://github.com/microsoft/winget-pkgs/pull/517218) awaiting review, validation and CLA status; native install test pending.
 - Crates.io: package source available via Git, registry publishing requires authenticated maintainer access and a successful `cargo publish --dry-run`.
 - Chocolatey: not published; requires native package verification and publisher credentials.
 
