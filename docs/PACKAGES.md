@@ -6,6 +6,35 @@ Version: **1.0.0-rc.1** (not production-ready). The Windows executable is unsign
 
 [GitHub release](https://github.com/harsh-h4x/NoteGhost/releases/tag/v1.0.0-rc.1): Windows x64 GUI/CLI ZIP, Linux x64 CLI ZIP, Debian/Kali amd64 CLI package, source archive and SHA-256 checksums.
 
+## GitHub Packages container registry (Linux amd64 CLI)
+
+[Public noteghost-cli package](https://github.com/users/harsh-h4x/packages/container/package/noteghost-cli) — version `1.0.0-rc.1`.
+
+```sh
+docker pull ghcr.io/harsh-h4x/noteghost-cli:1.0.0-rc.1
+```
+
+For reproducibility, the tested image digest is:
+`ghcr.io/harsh-h4x/noteghost-cli@sha256:b407e245de5edd52f5913f1ed7ff6506d53a9cd7f8877e7348ccd1f78eb54859`.
+
+On Linux or WSL with Docker, place a copied or synthetic TabState sample `demo.bin` in an existing `input/` folder. Output must be a separate writable folder; the CLI creates a new case subfolder.
+
+```sh
+mkdir -p output
+docker run --rm --network none --read-only --cap-drop ALL \
+  --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+  --mount "type=bind,src=$PWD/input,dst=/input,readonly" \
+  --mount "type=bind,src=$PWD/output,dst=/output" \
+  ghcr.io/harsh-h4x/noteghost-cli:1.0.0-rc.1 tab /input/demo.bin /output/case
+
+docker run --rm --network none --read-only --cap-drop ALL \
+  --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+  --mount "type=bind,src=$PWD/output,dst=/output,readonly" \
+  ghcr.io/harsh-h4x/noteghost-cli:1.0.0-rc.1 verify /output/case
+```
+
+The GitHub Actions publishing run verified the original release ZIP SHA-256, built the single-architecture image, ran the offline synthetic CLI and verified its evidence bundle before publication, then successfully pushed and pulled the versioned image. The image contains the offline CLI only; no Windows GUI, no Docker socket, no privileged mode.
+
 ## Windows Scoop (project-hosted bucket)
 
 With Scoop already installed, run:
@@ -39,6 +68,7 @@ The [three WinGet manifests](../packaging/winget) for `HarshH4X.NoteGhost.Previe
 ## Registry status
 
 - GitHub Releases: published and all asset hashes verified.
+- GitHub Packages: public Linux amd64 CLI container published and verified.
 - Scoop: project-owned manifest published, Windows install test pending.
 - WinGet: official catalog submission [#517218](https://github.com/microsoft/winget-pkgs/pull/517218) awaiting review, validation and CLA status; native install test pending.
 - Crates.io: package source available via Git, registry publishing requires authenticated maintainer access and a successful `cargo publish --dry-run`.
