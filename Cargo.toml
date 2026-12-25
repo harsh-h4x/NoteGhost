@@ -1,13 +1,21 @@
 [package]
 name="noteghost"
-version="0.1.0"
+version="1.0.0-rc.1"
+description="Read-only Notepad artifact and NTFS text recovery for Windows"
+repository="https://github.com/harsh-h4x/NoteGhost"
+readme="README.md"
+default-run="noteghost"
 edition="2021"
 license="MIT"
 
 [dependencies]
 crc32fast="1"
+encoding_rs="0.8"
+chrono={version="0.4",default-features=false,features=["std","clock"]}
 sha2="0.10"
-clap={version="4", features=["derive"]}
+similar="2.7"
+memchr="2"
 [target.'cfg(windows)'.dependencies]
+windows-sys={version="0.61.2",features=["Win32_Storage_FileSystem","Win32_System_Threading","Win32_Foundation"]}
 eframe={version="0.31",default-features=false,features=["glow","default_fonts"]}
 rfd="0.15"

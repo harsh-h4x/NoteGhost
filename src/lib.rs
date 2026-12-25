@@ -1,9 +1,3 @@
-use sha2::{Digest, Sha256};
-use std::{
-    fs::{File, OpenOptions},
-    io::{Read, Write},
-    path::{Path, PathBuf},
-};
 type Result<T> = std::result::Result<T, String>;
 const LIMIT: usize = 32 * 1024 * 1024;
 struct Reader<'a> {
@@ -55,13 +49,31 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 }
+pub struct Change {
+    pub pos: usize,
+    pub removed: String,
+    pub inserted: String,
+}
 pub struct Note {
+    pub change: Option<Change>,
     pub text: String,
     pub original: String,
     pub edits: usize,
     pub warning: Option<String>,
 }
 pub fn parse(b: &[u8]) -> Result<Note> {
+    at_step(b, usize::MAX)
+}
+pub fn at_step(b: &[u8], step: usize) -> Result<Note> {
+    replay(b, step, |_, _, _, _, _| {})
+}
+pub mod scan;
+fn replay(
+    b: &[u8],
+    step: usize,
+    mut observe: impl FnMut(usize, &[u16], usize, usize, &[u16]),
+) -> Result<Note> {
+    let mut change = None;
     if b.len() > LIMIT {
         return Err("Over 32 MiB".into());
     }
@@ -101,7 +113,7 @@ pub fn parse(b: &[u8]) -> Result<Note> {
     let mut edits = 0;
     let mut budget = 128 * 1024 * 1024usize;
     let status: Result<()> = (|| {
-        while r.i < b.len() {
+        while r.i < b.len() && edits < step {
             let start = r.i;
             let pos = r.num()?;
             let del = r.num()?;
@@ -118,6 +130,14 @@ pub fn parse(b: &[u8]) -> Result<Note> {
                 .ok_or("Replay limit reached")?;
             let insert = r.words(add)?;
             r.check(start)?;
+            if edits + 1 == step || r.i == b.len() {
+                change = Some(Change {
+                    pos,
+                    removed: String::from_utf16_lossy(&words[pos..pos + del]),
+                    inserted: String::from_utf16_lossy(&insert),
+                });
+            }
+            observe(edits, &words, pos, del, &insert);
             words.splice(pos..pos + del, insert);
             edits += 1;
         }
@@ -131,69 +151,18 @@ pub fn parse(b: &[u8]) -> Result<Note> {
         ));
         String::from_utf16_lossy(&words)
     });
+    if step != usize::MAX && step != edits {
+        return Err("Step unavailable".into());
+    }
     Ok(Note {
+        change,
         text,
         original,
         edits,
         warning,
     })
 }
-pub struct Evidence {
-    pub path: PathBuf,
-    pub raw: Vec<u8>,
-    pub hash: String,
-    pub note: Result<Note>,
-}
-pub fn load(path: &Path) -> Result<Evidence> {
-    let mut raw = Vec::new();
-    File::open(path)
-        .and_then(|f| f.take(LIMIT as u64 + 1).read_to_end(&mut raw))
-        .map_err(|e| e.to_string())?;
-    if raw.len() > LIMIT {
-        return Err("Over 32 MiB".into());
-    }
-    Ok(Evidence {
-        path: path.into(),
-        hash: format!("{:x}", Sha256::digest(&raw)),
-        note: parse(&raw),
-        raw,
-    })
-}
-pub fn export(p: &Path, n: &Note) -> Result<()> {
-    let mut f = OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .open(p)
-        .map_err(|e| e.to_string())?;
-    f.write_all(n.text.as_bytes())
-        .and_then(|_| f.sync_all())
-        .map_err(|e| format!("Incomplete export: {e}"))
-}
-pub fn folder() -> Result<PathBuf> {
-    Ok(
-        PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Select a folder manually")?)
-            .join("Packages/Microsoft.WindowsNotepad_8wekyb3d8bbwe/LocalState/TabState"),
-    )
-}
-pub fn list(p: &Path) -> Result<Vec<PathBuf>> {
-    if p.is_file() {
-        return Ok(vec![p.to_owned()]);
-    }
-    let mut paths = vec![];
-    for item in p.read_dir().map_err(|e| e.to_string())? {
-        let e = item.map_err(|e| e.to_string())?;
-        if e.file_type().map_err(|e| e.to_string())?.is_file()
-            && e.path()
-                .extension()
-                .is_some_and(|s| s.eq_ignore_ascii_case("bin"))
-        {
-            paths.push(e.path())
-        }
-    }
-    paths.sort();
-    if paths.is_empty() {
-        Err("No .bin files in this folder".into())
-    } else {
-        Ok(paths)
-    }
-}
+pub mod case;
+pub mod deep;
+pub mod evidence;
+pub mod review;

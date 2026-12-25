@@ -65,11 +65,27 @@ fn invalid_offset() {
     assert!(parse(&b).unwrap().warning.is_some())
 }
 #[test]
-fn never_overwrite() {
-    let p = std::env::temp_dir().join(format!("noteghost-test-{}", std::process::id()));
-    let n = parse(DEMO).unwrap();
-    export(&p, &n).unwrap();
-    assert!(export(&p, &n).is_err());
-    assert_eq!(std::fs::read_to_string(&p).unwrap(), n.text);
-    std::fs::remove_file(p).unwrap()
+fn history_steps() {
+    let b = include_bytes!("../examples/history.bin");
+    assert_eq!(at_step(b, 0).unwrap().text, "NoteGhost • Demo 😀");
+    assert_eq!(at_step(b, 1).unwrap().text, "NoteGhost • Demo 😀!");
+    assert!(at_step(b, 2).unwrap().text.ends_with("\rhello"));
+    let last = parse(b).unwrap();
+    assert!(last.text.ends_with("\rhii"));
+    let c = last.change.unwrap();
+    assert_eq!(c.removed, "hello");
+    assert_eq!(c.inserted, "hii");
+    assert!(at_step(b, 4).is_err());
+    assert!(at_step(&b[..b.len() - 1], 3).is_err());
+}
+
+#[test]
+fn every_single_byte_corruption_is_bounded() {
+    for i in 0..DEMO.len() {
+        for mask in [1u8, 0x80, 0xff] {
+            let mut input = DEMO.to_vec();
+            input[i] ^= mask;
+            let _ = parse(&input);
+        }
+    }
 }
