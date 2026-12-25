@@ -1,0 +1,67 @@
+name: Publish NoteGhost CLI to GitHub Packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-container.yml'
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: noteghost-cli-ghcr-1.0.0-rc.1
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/harsh-h4x/noteghost-cli:1.0.0-rc.1
+      RELEASE_ASSET: NoteGhost-1.0.0-rc.1-Linux-x64-CLI.zip
+      RELEASE_SHA256: bef376a03bb6580637f81bbcbde4dfb96c8147a4e8a229af65b581b0a24f10ae
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download and verify the published release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .ghcr-build/context .ghcr-build/input .ghcr-build/output
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/$RELEASE_ASSET" \
+            -o ".ghcr-build/$RELEASE_ASSET"
+          printf '%s  %s\n' "$RELEASE_SHA256" ".ghcr-build/$RELEASE_ASSET" | sha256sum -c -
+          unzip -p ".ghcr-build/$RELEASE_ASSET" noteghost-cli > .ghcr-build/context/noteghost-cli
+          unzip -p ".ghcr-build/$RELEASE_ASSET" LICENSE > .ghcr-build/context/LICENSE
+          unzip -p ".ghcr-build/$RELEASE_ASSET" examples/demo.bin > .ghcr-build/input/demo.bin
+          chmod 0755 .ghcr-build/context/noteghost-cli
+      - name: Build the immutable-version CLI image
+        shell: bash
+        run: |
+          docker build --pull --platform linux/amd64 \
+            --label org.opencontainers.image.revision=148db37f0d21fcfcab665f1107ce207bc86deb1e \
+            -f packaging/container/Dockerfile -t "$IMAGE" .ghcr-build/context
+      - name: Run offline synthetic CLI and integrity verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          common=(--rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)")
+          docker run "${common[@]}" \
+            --mount "type=bind,src=$PWD/.ghcr-build/input,dst=/input,readonly" \
+            --mount "type=bind,src=$PWD/.ghcr-build/output,dst=/output" \
+            "$IMAGE" tab /input/demo.bin /output/case
+          docker run "${common[@]}" \
+            --mount "type=bind,src=$PWD/.ghcr-build/output,dst=/output,readonly" \
+            "$IMAGE" verify /output/case
+      - name: Authenticate and publish
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker push "$IMAGE"
+          docker pull "$IMAGE"
+          docker image inspect "$IMAGE" --format '{{json .RepoDigests}}'
