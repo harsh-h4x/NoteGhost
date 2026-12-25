@@ -32,6 +32,18 @@ It is built for the owner of a device, authorized digital-forensics practitioner
 
 No driver, background service, cloud account, or internet access is needed by the recovery workflow. If SmartScreen warns about the unsigned executable, verify the source or build yourself; do not disable OS protections.
 
+## Install from a package (preview)
+
+[Download NoteGhost 1.0.0-rc.1](https://github.com/harsh-h4x/NoteGhost/releases/tag/v1.0.0-rc.1) for Windows x64, Linux x64 and Debian/Kali amd64 (CLI).
+
+With Scoop already installed on Windows:
+```powershell
+scoop bucket add noteghost https://github.com/harsh-h4x/NoteGhost
+scoop install noteghost/noteghost
+```
+
+This is our project-hosted Scoop bucket. The manifest has been schema-validated and the published hashes checked; native Windows package installation has not been tested. WinGet manifests are prepared but not yet listed in the official catalog. For Debian, Cargo installation from the tagged source and other distribution details, see [package distribution](docs/PACKAGES.md).
+
 ## Repeatable command-line investigations
 
 The companion `NoteGhost-CLI.exe` (Windows) or `noteghost-cli` (Linux) accepts only regular local files. It creates a **new** evidence directory; no overwrite. On Windows PowerShell, for the bundled synthetic sample:
