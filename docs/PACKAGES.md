@@ -51,7 +51,7 @@ Download the `.deb` from the release page and compare its SHA-256 to the publish
 sudo apt install ./noteghost-cli_1.0.0.rc.1-1_amd64.deb
 noteghost-cli
 ```
-Requires glibc 2.34+ and libgcc-s1. Package extraction and an offline synthetic CLI smoke test passed; native apt installation/removal on Kali or Debian remain untested. This is a standalone package, not an official distribution repository entry.
+Requires glibc 2.34+ and libgcc-s1. Package extraction and an offline synthetic CLI smoke test passed. APT installation, an unprivileged offline synthetic CLI run, unchanged source hash, evidence-manifest verification and package purge passed in [Debian 13 disposable containers](https://github.com/harsh-h4x/NoteGhost/actions/runs/51860292794/job/160333453032). Native Kali rolling or physical Linux installation is not yet tested. This is a standalone package, not an official distribution repository entry; see the [Kali source-packaging readiness checklist](KALI_READINESS.md).
 
 ## Build from source with Rust Cargo
 
