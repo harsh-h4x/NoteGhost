@@ -1,0 +1,41 @@
+name: Feature or improvement idea
+description: Suggest a documentation, usability, accessibility or workflow improvement
+body:
+  - type: markdown
+    attributes:
+      value: "Use only invented text or synthetic examples. Do not attach private notes, disk images containing real data, credentials or client evidence. Please read the [contribution guide](https://github.com/harsh-h4x/NoteGhost/blob/main/CONTRIBUTING.md) first. Something that does not work as it should is a bug: use the recovery or compatibility form instead. Never describe a security vulnerability here: follow the [security policy](https://github.com/harsh-h4x/NoteGhost/blob/main/SECURITY.md) to report it privately."
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is hard, unclear or missing today? Who runs into it?
+    validations:
+      required: true
+  - type: textarea
+    id: improvement
+    attributes:
+      label: Proposed improvement
+      description: What should change? A docs page, a wording, a step in the workflow or the interface.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected outcome
+      description: What would be easier or clearer once this is done?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Other ways to solve this, or workarounds you use now.
+    validations:
+      required: false
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Data privacy
+      options:
+        - label: My suggestion and examples contain no private data.
+          required: true
