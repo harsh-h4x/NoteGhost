@@ -1,1 +1,15 @@
-/target
+/target/
+/dist/
+/staged.img
+/.ci-fixture.img
+/case-*/
+*.exe
+*.pdb
+*.img
+*.raw
+*.vhd
+*.vhdx
+*.e01
+*.dmp
+*.log
+!tests/staged.img.gz

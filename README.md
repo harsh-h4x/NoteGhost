@@ -1,50 +1,87 @@
-# NoteGhost
+<div align="center">
+  <img src="assets/noteghost-mark.svg" width="104" alt="NoteGhost mark">
+  <h1>NoteGhost</h1>
+  <p><strong>Recover what remains. Document what you can prove.</strong></p>
+  <p>Local, read-only Windows Notepad artifact recovery and evidence review.</p>
+  <p><a href="https://github.com/harsh-h4x/NoteGhost/releases">Releases</a> · <a href="docs/USER_GUIDE.md">User guide</a> · <a href="docs/VALIDATION.md">Validation</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+  <p>Windows 11 x64 GUI · Offline cross-platform CLI · MIT License · 1.0.0-rc.1</p>
+</div>
 
-Recover retained text from Windows 11 Notepad TabState files. Inspect the original bytes, replay verified edits and export UTF-8 copies offline.
+> **Release candidate.** This project recovers surviving artifacts; it does not guarantee undelete. The Windows executable is unsigned. See the validation matrix for what has and has not been tested.
 
-[Download the Windows x64 preview](https://github.com/harsh-h4x/NoteGhost/releases/tag/v0.1.0) · [Windows build](https://github.com/harsh-h4x/NoteGhost/actions)
+## Why NoteGhost?
 
-## NoteGhost 0.1.0 • Windows x64 preview
+Windows Notepad can preserve tab text and edit records after a session closes. Related evidence can also survive in existing text files, the Recycle Bin, shadow copies, or unused NTFS records. NoteGhost brings those sources into a focused preview-and-export workflow, preserving uncertainty instead of inventing missing content.
 
-Read retained Windows 11 Notepad TabState files locally. No installation, administrator privileges or network service required. This preview is unsigned. Keep the console window open during GUI use.
+It is built for the owner of a device, authorized digital-forensics practitioners and researchers working on copied artifacts. It does not run in the background, upload notes, bypass access controls, or alter recovered sources. There is no permanent-delete action.
 
-## One-minute check
+| Capability | What you can inspect |
+| --- | --- |
+| Notepad TabState | Retained saved/unsaved tabs, before-edit states and partial records |
+| File history | Existing `.txt` files, Recycle Bin and existing VSS snapshots where readable |
+| Experimental NTFS | Deleted-file metadata, resident bytes, candidate free clusters and optional keyword fragments |
+| Evidence review | Full available text, decoded Unicode, comparison, search, grouping, source details |
+| Exports | New copies and TSV reports; offline CLI bundles with source and output SHA-256 hashes |
 
-1. Extract the portable ZIP. Double-click NoteGhost.exe and select Open folder, then examples.
-2. Select demo.bin. Expect “NoteGhost • Demo 😀!” with one edit. Export UTF-8 to a new name and check the text. Font support may vary.
-3. Select partial.bin. Expect PARTIAL and the same text without the final exclamation mark. The incomplete edit was skipped.
+## Quick start (Windows)
 
-## Recover your notes
+1. Extract a release archive. If possible use another physical drive when data is missing on the source disk. Verify its SHA-256 using PowerShell `Get-FileHash <file> -Algorithm SHA256` against the release checksums.
+2. Open `NoteGhost.exe` and click **Start Scan**. Choose a result to preview available text. The default scope uses your current profile and its relevant recovery sources. **Scan all fixed drives** opts into a wider search.
+3. Recover to a new file or check rows and choose **Recover selected**. Report exports are local; keep private note data private.
+4. For a raw NTFS partition image, use **Deep Scan → Choose image**. Live disk access is experimental, usually requires administrator permission, and can change while scanning. Avoid further writes to a disk containing important deleted evidence.
 
-Use Scan my tabs for the current profile or drop copied .bin files into the window. Default folder is %LOCALAPPDATA%\Packages\Microsoft.WindowsNotepad_8wekyb3d8bbwe\LocalState\TabState. Prefer a separate snapshot because Notepad may update its live files. The scan is nonrecursive. Choose one buffer at a time. Compare the preview, SHA-256 of the input bytes and raw hex. Text search is case-sensitive and wraps. Copy text sends the entire note to the system clipboard, which can sync if enabled. Export writes a new UTF-8 file and refuses existing names. Keep exports outside the source folder.
+No driver, background service, cloud account, or internet access is needed by the recovery workflow. If SmartScreen warns about the unsigned executable, verify the source or build yourself; do not disable OS protections.
 
-## PowerShell
+## Repeatable command-line investigations
 
-    .\NoteGhost.exe --help
-    .\NoteGhost.exe .\examples\demo.bin --text
-    .\NoteGhost.exe --scan --out .\Recovered
-    .\NoteGhost.exe C:\Case\TabState --out .\CaseExport
+The companion `NoteGhost-CLI.exe` (Windows) or `noteghost-cli` (Linux) accepts only regular local files. It creates a **new** evidence directory; no overwrite. On Windows PowerShell, for the bundled synthetic sample:
 
-Diagnostics and hashes go to stderr. Text on stdout is concatenated for multiple files. Use --out for separate notes. Partial exports have a .partial.txt suffix. Exit 1 indicates at least one partial, unsupported or failed operation. A failed write may leave an incomplete output. Review results before relying on them.
+```powershell
+.\NoteGhost-CLI.exe tab .\examples\demo.bin .\case-demo
+.\NoteGhost-CLI.exe verify .\case-demo
+```
 
-## Format and limits
+For the bundled disposable NTFS partition image, unpack `tests/staged.img.gz` with your preferred decompressor, or run `python -c "import gzip,shutil; shutil.copyfileobj(gzip.open('tests/staged.img.gz','rb'),open('staged.img','wb'))"` in a fresh test folder. Do not mount the image. Then:
 
-The Rust reader expects NP, a variable-length sequence number, a saved flag and either saved-file metadata or an untitled field. It reads selection and configuration, then a length-prefixed UTF-16LE snapshot. Supported layouts include config 2 and 3. CRC32 is stored big-endian over the snapshot record after the sequence field. Each appended edit has a UTF-16 position, delete count, insertion length, inserted units and its own CRC32. Lengths use unsigned LEB128. Replay stops before an invalid edit. A bad base record yields raw hex only. A missing whole edit cannot be detected by CRC. A checksum is not proof of authenticity or completeness.
+```powershell
+.\NoteGhost-CLI.exe image .\staged.img .\case-ntfs --phrase Marker-987
+.\NoteGhost-CLI.exe verify .\case-ntfs
+```
 
-No deleted disk carving, WindowState decoding or saved-file fallback. Embedded paths are displayed only. Some .bin files are auxiliary records or newer unsupported formats. Empty buffers may have no recoverable text. Inputs over 32 MiB are skipped. Replay has a work limit. Use the CLI for large inputs or if OpenGL is unavailable. Complex scripts and emoji may render imperfectly in the preview. Inspect the UTF-8 export in a suitable editor.
+The same commands work with `./noteghost-cli` on Linux. The older v0.1 `NoteGhost.exe <file> --out` interface has moved to the separate CLI executable and the `tab` subcommand. The report contains `run.tsv`, `findings.tsv`, available `result-*.txt` files and `SHA256SUMS.txt`, written last. A missing manifest indicates an incomplete export. Verification detects changes relative to the unsigned manifest, not authenticity, custody or completeness. The CLI checks input SHA-256 before and after analysis; use a frozen copy for best reliability.
 
-## Build from source
+### Understand the evidence labels
 
-Use current stable Rust on Windows x64 with MSVC C++ build tools and Windows SDK. From the source folder run
+- **Retained tab / Before edit:** decoded surviving session data, not necessarily the text at deletion.
+- **Partial:** a record ended or failed validation; missing content is not reconstructed.
+- **Resident bytes:** bytes were found within an unused file record.
+- **Candidate:** currently free clusters match a surviving record; association/content may be stale or overwritten.
+- **Metadata only:** filename or other evidence survives but trustworthy readable text does not.
+- **Fragment:** bounded reconstruction around a keyword; origin and completeness are unknown.
 
-    cargo test --locked
-    cargo build --release --locked
-    .\target\release\noteghost.exe
+A `.txt` file may come from any editor. An empty search result does not prove a note never existed. Overwritten or SSD-discarded bytes cannot be reliably recovered. See the [limitations and detailed guide](docs/USER_GUIDE.md).
 
-Non-Windows builds provide the CLI only. CI builds and uploads an artifact on GitHub. The initial main branch push publishes a preview only after the Windows tests and CLI smoke check pass.
+## Build and test
 
-## Validation and credits
+Stable Rust and platform development tools are required. On Windows use the MSVC C++ build tools; on Linux the CLI/recovery tests work without a GUI.
 
-Ten automated tests cover Unicode, edits, damaged data, limits and export protection. The Linux CLI parsed 11 external sample buffers without checksum warnings. This does not establish compatibility with every Notepad version. Windows GUI execution remains unverified.
+```sh
+cargo build --release --locked --bins
+cargo fmt --check
+# Unpack the synthetic fixture before running tests:
+python -c "import gzip,shutil; shutil.copyfileobj(gzip.open('tests/staged.img.gz','rb'),open('staged.img','wb'))"
+```
 
-Format research and external sample corpus by AbdulRhman Alfaifi at https://github.com/AbdulRhmanAlfaifi/notepad_parser and background at https://github.com/ogmini/Notepad-Tabstate-Buffer . The two example buffers included here are synthetic. Project code is MIT licensed. Dependencies retain their own licenses.
+Linux shell: `NG_STAGED_NTFS="$PWD/staged.img" cargo test --locked --all-targets`.
+Windows PowerShell: `$env:NG_STAGED_NTFS = "$PWD\staged.img"; cargo test --locked --all-targets`.
+
+The optional external TabState samples are **not** required. The bundled fixtures are disposable synthetic examples. See [fixture provenance](docs/FIXTURES.md) and [evidence from this release](docs/VALIDATION.md).
+
+## Improve NoteGhost
+
+Have a parser compatibility issue, false positive, missing recovery, or an idea? Open a GitHub issue with a synthetic example and version information. Contributions that improve forensic correctness, input handling, reproducible tests and usability are especially welcome. See [CONTRIBUTING](CONTRIBUTING.md), [SECURITY](SECURITY.md), and [CHANGELOG](CHANGELOG.md).
+
+If it helps your work, star the project so other Windows users and investigators can find it. Please do not publish private artifacts, original client evidence, or personal screenshots in issues.
+
+---
+MIT license. Independent community project; not affiliated with Microsoft. No guarantee of recovery or evidentiary admissibility.
