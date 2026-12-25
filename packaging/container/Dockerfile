@@ -1,4 +1,4 @@
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 LABEL org.opencontainers.image.source="https://github.com/harsh-h4x/NoteGhost" \
       org.opencontainers.image.description="NoteGhost release candidate: offline read-only Notepad artifact and NTFS evidence review CLI" \
       org.opencontainers.image.licenses="MIT" \
