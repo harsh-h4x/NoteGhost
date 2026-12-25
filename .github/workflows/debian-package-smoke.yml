@@ -1,0 +1,80 @@
+name: Published Debian package smoke
+on:
+  push:
+    paths:
+      - ".github/workflows/debian-package-smoke.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install-test-remove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PACKAGE_VERSION: "1.0.0~rc.1-1"
+      PACKAGE_SHA256: "14267b8187755241f0b9727225c47f7cdb5f51ba7a2ae122cd44ff2f8ef66681"
+      SYNTHETIC_SHA256: "7948a9d2548fd6c61983c195e3ea0981c259ee98775584e5fb728744d64692e3"
+    steps:
+      - name: Download only the published package and tagged synthetic fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          context="$RUNNER_TEMP/noteghost-debian-smoke"
+          mkdir -p "$context"
+          cd "$context"
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 \
+            https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/noteghost-cli_1.0.0.rc.1-1_amd64.deb \
+            -o noteghost.deb
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 \
+            https://raw.githubusercontent.com/harsh-h4x/NoteGhost/148db37f0d21fcfcab665f1107ce207bc86deb1e/examples/demo.bin \
+            -o demo.bin
+          printf '%s  %s\n' "$PACKAGE_SHA256" noteghost.deb "$SYNTHETIC_SHA256" demo.bin | sha256sum --check --strict
+      - name: Install published package in disposable Debian 13 container image
+        shell: bash
+        run: |
+          set -euo pipefail
+          context="$RUNNER_TEMP/noteghost-debian-smoke"
+          cat > "$context/Dockerfile" <<'DOCKERFILE'
+          FROM debian:13-slim
+          COPY noteghost.deb /tmp/noteghost.deb
+          COPY demo.bin /opt/noteghost-smoke/demo.bin
+          RUN apt-get update \
+            && apt-get install --no-install-recommends -y /tmp/noteghost.deb \
+            && rm -rf /var/lib/apt/lists/* /tmp/noteghost.deb
+          DOCKERFILE
+          docker build --pull --tag noteghost-debian-smoke:rc1 "$context"
+          docker run --rm --network none noteghost-debian-smoke:rc1 \
+            dpkg-query -W -f='${Version}\n' noteghost-cli | grep -Fx "$PACKAGE_VERSION"
+      - name: Run synthetic evidence fixture offline as unprivileged user
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --user 65534:65534 \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,mode=1777 \
+            noteghost-debian-smoke:rc1 sh -ec '
+              input=/opt/noteghost-smoke/demo.bin
+              case_dir=$(mktemp -d)
+              before=$(sha256sum "$input")
+              noteghost-cli tab "$input" "$case_dir/case"
+              noteghost-cli verify "$case_dir/case"
+              test -s "$case_dir/case/SHA256SUMS.txt"
+              test "$before" = "$(sha256sum "$input")"
+              echo "Synthetic fixture checksum unchanged; case verification succeeded"
+            '
+      - name: Purge installed package in second disposable container
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none --security-opt no-new-privileges \
+            noteghost-debian-smoke:rc1 sh -ec '
+              dpkg --purge noteghost-cli
+              test ! -e /usr/bin/noteghost-cli
+              if command -v noteghost-cli; then
+                echo "Unexpected remaining CLI"; exit 1
+              fi
+              if dpkg-query -W -f="${db:Status-Status}\n" noteghost-cli 2>/dev/null | grep -Fx installed; then
+                echo "Unexpected remaining installed package"; exit 1
+              fi
+              echo "Package purge and executable removal confirmed"
+            '
