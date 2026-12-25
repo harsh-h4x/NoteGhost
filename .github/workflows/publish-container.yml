@@ -38,7 +38,7 @@ jobs:
       - name: Build the immutable-version CLI image
         shell: bash
         run: |
-          docker build --pull --platform linux/amd64 \
+          docker build --pull --provenance=false --platform linux/amd64 \
             --label org.opencontainers.image.revision=148db37f0d21fcfcab665f1107ce207bc86deb1e \
             -f packaging/container/Dockerfile -t "$IMAGE" .ghcr-build/context
       - name: Run offline synthetic CLI and integrity verification
