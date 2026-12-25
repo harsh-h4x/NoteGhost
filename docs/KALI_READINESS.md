@@ -17,7 +17,7 @@
 
 The published binary and its digest were independently downloaded and reconciled with the published release checksum manifest. GitHub has changed the tilde in the asset filename to a dot, while the package's internal Debian version retains the tilde. The new [published Debian package smoke workflow](https://github.com/harsh-h4x/NoteGhost/actions/workflows/debian-package-smoke.yml) verifies the exact asset and fixture by pinned checksums before attempting installation. It installs with APT in a disposable Debian 13 image, runs the bundled public synthetic fixture with networking disabled and a non-root UID, verifies the unsigned evidence manifest and unchanged input checksum, then purges the package in a second disposable container derived from the same installed image. No host package-manager changes are made.
 
-Check the workflow run and job conclusion before claiming successful installation or removal. A Debian container run demonstrates Debian userland behavior only; it is not a Kali rolling, Windows, physical-storage, evidence-authenticity or official archive validation.
+**Verified in CI:** [Debian package smoke run #51860292794](https://github.com/harsh-h4x/NoteGhost/actions/runs/51860292794/job/160333453032) completed successfully. The logs show both checksums matched, apt installed the exact internal Debian version, the unprivileged offline synthetic CLI run verified the case and unchanged input, and package purge plus executable removal passed. A Debian container run demonstrates Debian userland behavior only; it is not a Kali rolling, Windows, physical-storage, evidence-authenticity or official archive validation.
 
 ## Why a source package is required
 
