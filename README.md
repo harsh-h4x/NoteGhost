@@ -32,6 +32,25 @@ This is an actual run of the released Linux CLI on a public synthetic sample, no
 
 `docker pull ghcr.io/harsh-h4x/noteghost-cli:1.0.0-rc.1` (Linux amd64 CLI only). Microsoft WinGet [PR #517218](https://github.com/microsoft/winget-pkgs/pull/517218) passed automated package validation; final moderator approval is still pending.
 
+## First trial: synthetic evidence only (Linux / WSL amd64)
+
+You can evaluate the released offline CLI without admin access, a Windows machine, or your own notes. In an empty working folder, save the [published Debian CLI package](https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/noteghost-cli_1.0.0.rc.1-1_amd64.deb) and the [exact tagged synthetic fixture](https://raw.githubusercontent.com/harsh-h4x/NoteGhost/148db37f0d21fcfcab665f1107ce207bc86deb1e/examples/demo.bin) as `demo.bin`. On Debian/WSL with `dpkg-deb` and `sha256sum`, use:
+
+```sh
+printf '%s  %s\n' \
+  '14267b8187755241f0b9727225c47f7cdb5f51ba7a2ae122cd44ff2f8ef66681' 'noteghost-cli_1.0.0.rc.1-1_amd64.deb' \
+  '7948a9d2548fd6c61983c195e3ea0981c259ee98775584e5fb728744d64692e3' 'demo.bin' \
+  | sha256sum -c && \
+  dpkg-deb -x noteghost-cli_1.0.0.rc.1-1_amd64.deb extracted && \
+  ./extracted/usr/bin/noteghost-cli tab demo.bin trial-case && \
+  ./extracted/usr/bin/noteghost-cli verify trial-case && \
+  grep '^source_integrity' trial-case/run.tsv
+```
+
+Expected: one text result, three verified export files and `source_integrity` marked `unchanged` ([recorded release run](docs/CLI_DEMO.md)). A new output directory is required each time. This extracts rather than installs the package and exercises only the bundled fixture, not live recovery or the Windows GUI.
+
+**Independent feedback welcome:** tell us whether this exact trial worked, your OS/architecture, and where the instructions were unclear in the [existing launch discussion](https://github.com/harsh-h4x/NoteGhost/discussions/5). Please report only synthetic results and never share private notes or client evidence.
+
 ## Why NoteGhost?
 
 Windows Notepad can preserve tab text and edit records after a session closes. Related evidence can also survive in existing text files, the Recycle Bin, shadow copies, or unused NTFS records. NoteGhost brings those sources into a focused preview-and-export workflow, preserving uncertainty instead of inventing missing content.
