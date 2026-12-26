@@ -19,6 +19,9 @@
 
 This is an actual run of the released Linux CLI on a public synthetic sample, not a live-drive or Windows GUI test. The unsigned manifest checks export integrity, not evidence authenticity.
 
+**Static evidence screenshot:** [open the full terminal replay](assets/demo/terminal.png) · [short GIF](assets/demo/terminal.gif) · [captured transcript and reproduction details](docs/CLI_DEMO.md). A fresh run of the verified Debian release binary on Linux confirms the bundled test source stayed unchanged and three exported files matched the unsigned manifest.
+
+
 ## Choose your installation
 
 | Platform | Get started |

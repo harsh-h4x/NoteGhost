@@ -1,0 +1,31 @@
+{
+  "kind": "rendered transcript replay",
+  "platform": "Linux x86_64",
+  "captured_commands": [
+    {
+      "command": "./noteghost-cli --version",
+      "stdout": "NoteGhost 1.0.0-rc.1",
+      "returncode": 0
+    },
+    {
+      "command": "./noteghost-cli tab demo.bin case-recording-2",
+      "stdout": "Evidence bundle created; verify with noteghost-cli verify <directory>.",
+      "returncode": 0
+    },
+    {
+      "command": "./noteghost-cli verify case-recording-2",
+      "stdout": "Verified 3 files; unsigned integrity manifest.",
+      "returncode": 0
+    },
+    {
+      "command": "grep '^source_integrity' case-recording-2/run.tsv",
+      "stdout": "source_integrity\tunchanged",
+      "returncode": 0
+    },
+    {
+      "command": "ls -1 case-recording-2",
+      "stdout": "SHA256SUMS.txt\nfindings.tsv\nresult-000001.txt\nrun.tsv",
+      "returncode": 0
+    }
+  ]
+}

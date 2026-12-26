@@ -1,0 +1,13 @@
+$ ./noteghost-cli --version
+NoteGhost 1.0.0-rc.1
+$ ./noteghost-cli tab demo.bin case-recording-2
+Evidence bundle created; verify with noteghost-cli verify <directory>.
+$ ./noteghost-cli verify case-recording-2
+Verified 3 files; unsigned integrity manifest.
+$ grep '^source_integrity' case-recording-2/run.tsv
+source_integrity	unchanged
+$ ls -1 case-recording-2
+SHA256SUMS.txt
+findings.tsv
+result-000001.txt
+run.tsv
