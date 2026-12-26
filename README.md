@@ -3,7 +3,7 @@
   <h1>NoteGhost</h1>
   <p><strong>Recover what remains. Document what you can prove.</strong></p>
   <p>Local, read-only Windows Notepad artifact recovery and evidence review.</p>
-  <p><a href="https://github.com/harsh-h4x/NoteGhost/releases/tag/v1.0.0-rc.1"><strong>Download preview</strong></a> · <a href="docs/PACKAGES.md">Packages</a> · <a href="docs/USER_GUIDE.md">User guide</a> · <a href="docs/VALIDATION.md">Validation</a> · <a href="https://github.com/harsh-h4x/NoteGhost/labels/good%20first%20issue">Help build it</a></p>
+  <p><a href="https://github.com/harsh-h4x/NoteGhost/releases/tag/v1.0.0-rc.1"><strong>Download preview</strong></a> · <a href="docs/PACKAGES.md">Packages</a> · <a href="docs/DOWNLOAD_CHECKLIST.md">Download checklist</a> · <a href="docs/USER_GUIDE.md">User guide</a> · <a href="docs/VALIDATION.md">Validation</a> · <a href="https://github.com/harsh-h4x/NoteGhost/labels/good%20first%20issue">Help build it</a></p>
   <p>Windows 11 x64 GUI · Offline cross-platform CLI · MIT License · 1.0.0-rc.1</p>
 </div>
 
