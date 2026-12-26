@@ -42,6 +42,23 @@ The current tagged NoteGhost source does not supply a complete `debian/` package
 
 Primary references: [Debian Policy — source packages](https://www.debian.org/doc/debian-policy/ch-source.html), [control fields](https://www.debian.org/doc/debian-policy/ch-controlfields), [documentation and copyright](https://www.debian.org/doc/debian-policy/ch-docs), [Kali packaging system setup](https://www.kali.org/docs/development/setting-up-packaging-system/), and [Kali relationship with Debian](https://www.kali.org/docs/policy/kali-linux-relationship-with-debian/).
 
+## Initial Debian 13 dependency inventory
+
+Read against the exact [tagged Cargo manifest](https://github.com/harsh-h4x/NoteGhost/blob/v1.0.0-rc.1/Cargo.toml) and [lockfile](https://github.com/harsh-h4x/NoteGhost/blob/v1.0.0-rc.1/Cargo.lock), then checked against official Debian Trixie package records on 27 December 2026 UTC. This is a starting inventory, not an installable dependency resolution.
+
+| Direct cross-platform Rust crate | Upstream locked version | Debian Trixie listed upstream version | Debian candidate crate package |
+| --- | --- | --- | --- |
+| crc32fast | 1.5.6 | 1.4.2 | [librust-crc32fast-dev](https://packages.debian.org/trixie/librust-crc32fast-dev) |
+| encoding_rs | 0.8.44 | 0.8.35 | [librust-encoding-rs-dev](https://packages.debian.org/source/stable/rust-encoding-rs) |
+| chrono | 0.4.46 | 0.4.39 | [librust-chrono-dev](https://packages.debian.org/trixie/librust-chrono-dev) |
+| sha2 | 0.10.9 | 0.10.8 | [librust-sha2-dev](https://packages.debian.org/trixie/librust-sha2-dev) |
+| similar | 2.7.0 | 2.7.0 | [librust-similar-dev](https://packages.debian.org/source/stable/rust-similar) |
+| memchr | 2.8.4 | 2.7.4 | [librust-memchr-dev](https://packages.debian.org/trixie/librust-memchr-dev) |
+
+Five of the six direct versions differ from the tag's lockfile. Their versions meet the declared version ranges on paper, but compatibility with the code and the complete dependency graph is unproven. Do not remove the upstream lockfile or loosen constraints without a reviewed packaging-only dependency policy and repeatable tests. The Windows-only direct dependencies (`windows-sys`, `eframe`, `rfd`) may still influence dependency resolution even for a Linux CLI-only build; review the relevant distro packaging patches rather than assuming they disappear from Cargo's resolution.
+
+Kali Rolling is not Trixie. Repeat the inventory in a clean Kali package builder using its actual package index, including transitive crates, feature-specific packages, and licenses. A packaging build must resolve its dependencies using the archive-supported sources, build from the source tarball, and pass offline synthetic tests. The current environment could read Debian records and rehash the exact binary and fixture, but had no usable Cargo, rustc, sbuild, or lintian and no local package index for the candidate Rust crates. No source rebuild or Kali test was performed; these findings do not replace the pending work above.
+
 ## Scope and overlapping software
 
 The narrow candidate use case is analysis of an authorized, copied Windows Notepad artifact on Linux, with local evidence-review output and explicit uncertainty labels. [The Sleuth Kit](https://www.kali.org/tools/sleuthkit/) and [Autopsy](https://www.kali.org/tools/autopsy/) already provide broader file-system forensic capabilities. They are not interchangeable with this particular application-specific parser, but there is overlap in evidence-review workflows. A submission should explain the narrow gap using synthetic examples and avoid claiming unique capabilities, a general replacement, or guaranteed recovery. See [Kali's tools policy](https://www.kali.org/docs/policy/penetration-testing-tools-policy/).
