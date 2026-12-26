@@ -4,7 +4,16 @@ Version: **1.0.0-rc.1** (not production-ready). The Windows executable is unsign
 
 ## Public downloads
 
-[GitHub release](https://github.com/harsh-h4x/NoteGhost/releases/tag/v1.0.0-rc.1): Windows x64 GUI/CLI ZIP, Linux x64 CLI ZIP, Debian/Kali amd64 CLI package, source archive and SHA-256 checksums.
+[GitHub release](https://github.com/harsh-h4x/NoteGhost/releases/tag/v1.0.0-rc.1): Windows x64 GUI/CLI ZIP, Linux x64 CLI ZIP, standalone Debian amd64 CLI package, source archive and SHA-256 checksums.
+
+| Artifact | Platform | SHA-256 |
+| --- | --- | --- |
+| [Windows ZIP](https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/NoteGhost-1.0.0-rc.1-Windows-x64.zip) | Windows x64, unsigned GUI + CLI | `b1a1c9722fdc743b1947bcb6a32b3196f9519175b6dbff3c0acf5caf18e389fa` |
+| [Linux ZIP](https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/NoteGhost-1.0.0-rc.1-Linux-x64-CLI.zip) | Linux x64, CLI only | `bef376a03bb6580637f81bbcbde4dfb96c8147a4e8a229af65b581b0a24f10ae` |
+| [Debian package](https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/noteghost-cli_1.0.0.rc.1-1_amd64.deb) | Debian amd64, CLI only | `14267b8187755241f0b9727225c47f7cdb5f51ba7a2ae122cd44ff2f8ef66681` |
+| [Source ZIP](https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/NoteGhost-1.0.0-rc.1-Source.zip) | Tagged sources | `72676cac506c5846964a3db113f51ae74e69686d667326c3c22e96d22d6c251b` |
+
+These release hashes are the published values, not code signatures. Verify the chosen download before execution. The Debian package and tagged fixture were also rehashed during the independent [Linux CLI demonstration](CLI_DEMO.md).
 
 ## GitHub Packages container registry (Linux amd64 CLI)
 
@@ -48,7 +57,7 @@ The bucket exposes `noteghost` and `noteghost-cli`. Its [manifest](../bucket/not
 
 Download the `.deb` from the release page and compare its SHA-256 to the published digest. GitHub replaces the tilde in its filename with a dot. Rename it to the original filename for the checksum list or use the explicit digest in the release notes. Install from the download directory:
 ```sh
-sudo apt install ./noteghost-cli_1.0.0.rc.1-1_amd64.deb
+printf '%s  %s\n' '14267b8187755241f0b9727225c47f7cdb5f51ba7a2ae122cd44ff2f8ef66681' 'noteghost-cli_1.0.0.rc.1-1_amd64.deb' | sha256sum -c && sudo apt install ./noteghost-cli_1.0.0.rc.1-1_amd64.deb
 noteghost-cli
 ```
 Requires glibc 2.34+ and libgcc-s1. Package extraction and an offline synthetic CLI smoke test passed. APT installation, an unprivileged offline synthetic CLI run, unchanged source hash, evidence-manifest verification and package purge passed in [Debian 13 disposable containers](https://github.com/harsh-h4x/NoteGhost/actions/runs/51860292794/job/160333453032). Native Kali rolling or physical Linux installation is not yet tested. This is a standalone package, not an official distribution repository entry; see the [Kali source-packaging readiness checklist](KALI_READINESS.md).
@@ -63,7 +72,7 @@ On Windows only, add `--bin noteghost` to build the GUI as well. This command in
 
 ## WinGet (manifest preview)
 
-The [three WinGet manifests](../packaging/winget) for `HarshH4X.NoteGhost.Preview` passed the Microsoft 1.10.0 JSON schemas. The installer checksum and nested executable paths were checked against the published ZIP. The same manifests were upgraded to the 1.28.0 schema and [submitted to the Microsoft community WinGet catalog](https://github.com/microsoft/winget-pkgs/pull/517218). Automated catalog validation and the Azure pipeline passed. The submission remains open awaiting volunteer moderator approval; the package is not yet in the official catalog. Test installation/uninstallation on a Windows 11 x64 VM. The local manifest feature must be enabled according to the official WinGet docs if testing locally.
+The [three WinGet manifests](../packaging/winget) for `HarshH4X.NoteGhost.Preview` passed the Microsoft 1.10.0 JSON schemas. The installer checksum and nested executable paths were checked against the published ZIP. The same manifests were upgraded to the 1.28.0 schema and [submitted to the Microsoft community WinGet catalog](https://github.com/microsoft/winget-pkgs/pull/517218). As checked on 27 December 2026 UTC, automated catalog validation and the Azure pipeline passed, the CLA block was lifted, and the bot enabled auto-merge. The submission remains open awaiting volunteer moderator approval (no reviews); the package is not yet in the official catalog. Test installation/uninstallation on a Windows 11 x64 VM. The local manifest feature must be enabled according to the official WinGet docs if testing locally.
 
 ## Registry status
 
@@ -73,5 +82,8 @@ The [three WinGet manifests](../packaging/winget) for `HarshH4X.NoteGhost.Previe
 - WinGet: official catalog submission [#517218](https://github.com/microsoft/winget-pkgs/pull/517218) passed automated validation; awaiting volunteer moderator approval; native install test pending.
 - Crates.io: package source available via Git, registry publishing requires authenticated maintainer access and a successful `cargo publish --dry-run`.
 - Chocolatey: not published; requires native package verification and publisher credentials.
+- Arch/AUR: no verified Arch package; needs an isolated Arch build, install, test and removal before adding a manifest or submitting.
+- Homebrew: no verified formula; the Linux amd64 binary does not establish macOS compatibility. A source build and target-platform tests are required before adding a formula.
+- Debian/Kali archive: the standalone package passed Debian 13 tests; source packaging and Kali-specific checks remain pending.
 
 No registry approval, code signing, or download numbers are claimed.
