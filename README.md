@@ -17,9 +17,9 @@
 
 [Download the MP4 demonstration](assets/NoteGhost-CLI-demo.mp4) · [Read the technical launch article](docs/RELEASE_ARTICLE.md) · [Join the launch discussion](https://github.com/harsh-h4x/NoteGhost/discussions/5).
 
-This is an actual run of the released Linux CLI on a public synthetic sample, not a live-drive or Windows GUI test. The unsigned manifest checks export integrity, not evidence authenticity.
+Recorded from the released Linux CLI using a public synthetic sample. This verifies the export rather than the Windows GUI, live-drive recovery or evidence authenticity.
 
-**Static evidence screenshot:** [open the full terminal replay](assets/demo/terminal.png) · [short GIF](assets/demo/terminal.gif) · [captured transcript and reproduction details](docs/CLI_DEMO.md). A fresh run of the verified Debian release binary on Linux confirms the bundled test source stayed unchanged and three exported files matched the unsigned manifest.
+**CLI screenshot:** [open the full terminal replay](assets/demo/terminal.png) · [short GIF](assets/demo/terminal.gif) · [captured transcript and reproduction details](docs/CLI_DEMO.md). A fresh run of the verified Debian release binary on Linux confirms the bundled test source stayed unchanged and three exported files matched the unsigned manifest.
 
 
 ## Choose your installation
