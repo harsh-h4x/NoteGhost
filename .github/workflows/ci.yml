@@ -43,6 +43,45 @@ jobs:
           Compress-Archive -Path dist/package/* -DestinationPath dist/NoteGhost-Windows-x64.zip
           $hash = (Get-FileHash dist/NoteGhost-Windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  NoteGhost-Windows-x64.zip" | Set-Content dist/NoteGhost-Windows-x64.zip.sha256 -Encoding ascii
+      - name: Smoke test release CLI on bundled synthetic fixture
+        shell: python
+        run: |
+          import hashlib
+          import pathlib
+          import shutil
+          import subprocess
+          import tempfile
+          import os
+
+          def digest(path):
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+
+          with tempfile.TemporaryDirectory(prefix="noteghost-smoke-") as tmp:
+              root = pathlib.Path(tmp)
+              if os.name == "nt":
+                  archive = pathlib.Path("dist/NoteGhost-Windows-x64.zip")
+                  expected = pathlib.Path(str(archive) + ".sha256").read_text().split()[0]
+                  assert digest(archive) == expected, "Windows archive checksum mismatch"
+                  shutil.unpack_archive(archive, root / "package")
+                  cli = root / "package" / "NoteGhost-CLI.exe"
+                  assert (root / "package" / "NoteGhost.exe").is_file()
+                  assert (root / "package" / "SHA256SUMS.txt").is_file()
+                  sample = root / "package" / "examples" / "demo.bin"
+              else:
+                  cli = pathlib.Path("target/release/noteghost-cli").resolve()
+                  sample = pathlib.Path("examples/demo.bin")
+              fixture = root / "demo.bin"
+              shutil.copyfile(sample, fixture)
+              before = digest(fixture)
+              out = root / "case"
+              print(subprocess.check_output([str(cli), "--version"], text=True).strip())
+              subprocess.run([str(cli), "tab", str(fixture), str(out)], check=True)
+              verified = subprocess.check_output([str(cli), "verify", str(out)], text=True)
+              assert "Verified 3 files;" in verified, verified
+              assert digest(fixture) == before, "Synthetic input changed"
+              assert "source_integrity\tunchanged" in (out / "run.tsv").read_text(encoding="utf-8").splitlines()
+              print(verified.strip())
+              print(f"Synthetic input unchanged: {before}")
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
