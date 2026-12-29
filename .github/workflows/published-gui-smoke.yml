@@ -28,7 +28,10 @@ jobs:
           $exe = Join-Path $package 'NoteGhost.exe'
           if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Published GUI executable missing' }
           # Never invoke Start Scan, deep scan, any file dialog, or fixture/data access.
-          $process = Start-Process -FilePath $exe -WorkingDirectory $package -PassThru
+          Write-Host "Runner user-interactive: $([Environment]::UserInteractive); process session: $([Diagnostics.Process]::GetCurrentProcess().SessionId)"
+          $stdout = Join-Path $env:RUNNER_TEMP 'noteghost-gui.stdout.txt'
+          $stderr = Join-Path $env:RUNNER_TEMP 'noteghost-gui.stderr.txt'
+          $process = Start-Process -FilePath $exe -WorkingDirectory $package -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
           try {
             $deadline = [DateTime]::UtcNow.AddSeconds(40)
             $ready = $false
@@ -50,4 +53,7 @@ jobs:
           }
           finally {
             if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
+            foreach ($log in @($stdout, $stderr)) {
+              if (Test-Path -LiteralPath $log) { Write-Host "Startup stream: $([IO.Path]::GetFileName($log))"; Get-Content -LiteralPath $log -TotalCount 40 }
+            }
           }
