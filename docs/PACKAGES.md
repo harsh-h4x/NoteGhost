@@ -13,7 +13,7 @@ Version: **1.0.0-rc.1** (not production-ready). The Windows executable is unsign
 | [Debian package](https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/noteghost-cli_1.0.0.rc.1-1_amd64.deb) | Debian amd64, CLI only | `14267b8187755241f0b9727225c47f7cdb5f51ba7a2ae122cd44ff2f8ef66681` |
 | [Source ZIP](https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/NoteGhost-1.0.0-rc.1-Source.zip) | Tagged sources | `72676cac506c5846964a3db113f51ae74e69686d667326c3c22e96d22d6c251b` |
 
-These release hashes are the published values, not code signatures. Verify the chosen download before execution. The Debian package and tagged fixture were also rehashed during the independent [Linux CLI demonstration](CLI_DEMO.md).
+These release hashes are the published values, not code signatures. On 29 December 2026, a [native Windows hosted runner](https://github.com/harsh-h4x/NoteGhost/actions/runs/52415464317/job/162137765122) downloaded the published Windows ZIP, matched its SHA-256, extracted it into a path containing spaces, checked the bundled sample hash, ran the packaged CLI on that sample and verified three output files. The synthetic source hash was unchanged. This verifies the actual released CLI, not interactive GUI operation or a Scoop/WinGet install. Verify the chosen download before execution. The Debian package and tagged fixture were also rehashed during the independent [Linux CLI demonstration](CLI_DEMO.md).
 
 ## GitHub Packages container registry (Linux amd64 CLI)
 
