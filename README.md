@@ -67,6 +67,8 @@ It is built for the owner of a device, authorized digital-forensics practitioner
 
 ## Quick start (Windows)
 
+The GUI requires a desktop graphics driver supporting OpenGL 2.0 or newer. Use a supported driver and normal Windows 11 desktop session; the hosted Windows Server runner lacks the required OpenGL support and the verified published GUI exits before opening its window there ([validation details](docs/VALIDATION.md)). Windows 11 interactive operation remains to be checked. The CLI package is unaffected by this graphics requirement.
+
 1. Extract a release archive. If possible use another physical drive when data is missing on the source disk. Verify its SHA-256 using PowerShell `Get-FileHash <file> -Algorithm SHA256` against the release checksums.
 2. Open `NoteGhost.exe` and click **Start Scan**. Choose a result to preview available text. The default scope uses your current profile and its relevant recovery sources. **Scan all fixed drives** opts into a wider search.
 3. Recover to a new file or check rows and choose **Recover selected**. Report exports are local; keep private note data private.
