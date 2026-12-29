@@ -1,0 +1,53 @@
+name: Published Windows GUI launch
+on:
+  push:
+    paths:
+      - '.github/workflows/published-gui-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  published-gui-launch:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify and extract published ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'noteghost-gui-preview.zip'
+          Invoke-WebRequest -Uri 'https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/NoteGhost-1.0.0-rc.1-Windows-x64.zip' -OutFile $zip
+          $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne 'b1a1c9722fdc743b1947bcb6a32b3196f9519175b6dbff3c0acf5caf18e389fa') { throw 'Published release checksum mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'NoteGhost GUI trial')
+      - name: Open idle GUI window without initiating scan
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $package = Join-Path $env:RUNNER_TEMP 'NoteGhost GUI trial'
+          $exe = Join-Path $package 'NoteGhost.exe'
+          if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Published GUI executable missing' }
+          # Never invoke Start Scan, deep scan, any file dialog, or fixture/data access.
+          $process = Start-Process -FilePath $exe -WorkingDirectory $package -PassThru
+          try {
+            $deadline = [DateTime]::UtcNow.AddSeconds(40)
+            $ready = $false
+            while ([DateTime]::UtcNow -lt $deadline) {
+              $process.Refresh()
+              if ($process.HasExited) { throw "GUI exited before opening a window: $($process.ExitCode)" }
+              if ($process.MainWindowHandle -ne [IntPtr]::Zero -and $process.MainWindowTitle -eq 'NoteGhost | Notepad recovery') {
+                $ready = $true
+                break
+              }
+              Start-Sleep -Milliseconds 500
+            }
+            if (!$ready) { throw 'Native idle GUI window was not observed on this hosted runner' }
+            Write-Host 'Native idle main window observed: title and nonzero handle matched.'
+            if (!$process.CloseMainWindow()) { throw 'Could not request main window close' }
+            if (!$process.WaitForExit(15000)) { throw 'GUI did not close within 15 seconds' }
+            if ($process.ExitCode -ne 0) { throw "GUI exited with code $($process.ExitCode)" }
+            Write-Host 'Native GUI exited normally; no scan or interaction was attempted.'
+          }
+          finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id -Force }
+          }
