@@ -90,3 +90,33 @@ jobs:
             dist/NoteGhost-Windows-x64.zip
             dist/NoteGhost-Windows-x64.zip.sha256
           if-no-files-found: error
+  released-windows-cli:
+    runs-on: windows-latest
+    steps:
+      - name: Download and verify the published Windows ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'NoteGhost-1.0.0-rc.1-Windows-x64.zip'
+          Invoke-WebRequest -Uri 'https://github.com/harsh-h4x/NoteGhost/releases/download/v1.0.0-rc.1/NoteGhost-1.0.0-rc.1-Windows-x64.zip' -OutFile $zip
+          $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne 'b1a1c9722fdc743b1947bcb6a32b3196f9519175b6dbff3c0acf5caf18e389fa') { throw 'Published release ZIP does not match its expected checksum' }
+          Write-Host "Published release ZIP SHA-256: $actual"
+          $package = Join-Path $env:RUNNER_TEMP 'NoteGhost release trial'
+          Expand-Archive -LiteralPath $zip -DestinationPath $package
+          if (!(Test-Path -LiteralPath (Join-Path $package 'NoteGhost.exe') -PathType Leaf)) { throw 'GUI executable missing' }
+          $cli = Join-Path $package 'NoteGhost-CLI.exe'
+          $fixture = Join-Path $package 'examples\demo.bin'
+          $before = (Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($before -ne '7948a9d2548fd6c61983c195e3ea0981c259ee98775584e5fb728744d64692e3') { throw 'Bundled sample is not the known synthetic fixture' }
+          $case = Join-Path $package 'Example case'
+          $version = & $cli --version
+          if ($LASTEXITCODE -ne 0) { throw 'CLI version failed' }
+          Write-Host $version
+          & $cli tab $fixture $case
+          if ($LASTEXITCODE -ne 0) { throw 'Synthetic trial failed' }
+          $verify = & $cli verify $case
+          if ($LASTEXITCODE -ne 0 -or ($verify -join ' ') -notmatch 'Verified 3 files;') { throw "Case verification failed: $verify" }
+          Write-Host $verify
+          if ((Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash.ToLowerInvariant() -ne $before) { throw 'Synthetic input changed' }
+          Write-Host 'Known synthetic fixture remained unchanged'
