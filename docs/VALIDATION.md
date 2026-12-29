@@ -13,7 +13,8 @@ Run date: 25 December 2026. Linux x86-64 build environment; stable Rust 1.101.0.
 | Windows x64 cross build | PASS | Both GUI and CLI release binaries linked as x86-64 PE32+ (GUI and console subsystems respectively). |
 | Source hash | PASS | SHA-256 unchanged across baseline and RC image scans; see below. |
 | Export safety | PASS | Existing output rejected; partial results labeled; modified/extra files and unsafe manifest paths rejected by tests. |
-| Native Windows GUI & live drive | NOT TESTED | Requires actual Windows 11 testing following the release checklist. |
+| Published Windows GUI startup | BLOCKED | On 29 December 2026, the SHA-256-verified published archive extracted successfully on a Windows Server 2025 hosted runner; NoteGhost.exe exited code 1 before opening a window. A [diagnostic rerun](https://github.com/harsh-h4x/NoteGhost/actions/runs/52419344590/job/162151022213) captured `OpenGL(PainterError("egui_glow requires opengl 2.0+. "))`. No scan or fixture access was attempted. This identifies a graphics requirement on that environment, not a general Windows 11 result. |
+| Native Windows GUI interaction & live drive | NOT TESTED | Requires a Windows 11 desktop with a supported OpenGL 2.0+ graphics driver, following the release checklist. |
 | Code signing | NOT PERFORMED | Executables unsigned. |
 | Independent forensic validation | NOT PERFORMED | Synthetic proof is not a claim of universal accuracy, chain of custody or suitability for court. |
 
