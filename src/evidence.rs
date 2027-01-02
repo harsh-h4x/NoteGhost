@@ -44,7 +44,7 @@ pub fn hash(path: &Path) -> Result<String> {
     }
     Ok(format!("{:x}", h.finalize()))
 }
-fn cell(s: &str) -> String {
+pub(crate) fn cell(s: &str) -> String {
     let mut v = crate::review::reveal(s).replace(['\t', '\n', '\r'], " ");
     if v.trim_start().starts_with(['=', '+', '-', '@']) {
         v.insert(0, '\'');
@@ -68,28 +68,58 @@ fn bundle(
     if before != after {
         return Err("Source hash changed during analysis; no evidence bundle created".into());
     }
+    export_rows(
+        dest,
+        Some((input, before, after)),
+        kind,
+        scan_status,
+        &rows,
+        true,
+    )
+}
+
+pub(crate) fn export_rows(
+    dest: &Path,
+    source: Option<(&Path, &str, &str)>,
+    kind: &str,
+    scan_status: &str,
+    rows: &[Row],
+    copies: bool,
+) -> Result<()> {
+    let (input, before, after, integrity) = match source {
+        Some((path, a, b)) => (cell(&path.to_string_lossy()), a, b, "unchanged"),
+        None => (String::new(), "", "", "not_checked"),
+    };
     fs::create_dir(dest).map_err(|e| format!("Choose a new output directory: {e}"))?;
     let mut manifest = String::new();
-    let mut findings = "id\tclassification\tcondition\tpath\tsource\tlocal_reference_time\tsize_bytes\tcontent_type\tsha256\texport\n".to_owned();
+    let mut findings = "id\tclassification\tcondition\tpath\tsource\tlocal_reference_time\tsize_bytes\tcontent_type\tsha256\texport\ttab_buffer_sha256\tedit_step\texport_size_bytes\n".to_owned();
     for (i, row) in rows.iter().enumerate() {
         let mut digest = String::new();
         let mut filename = String::new();
         let mut bytes_type = "metadata_only";
+        let mut size = String::new();
+        let (buffer, step) = match &row.data {
+            Content::Tab(b, i) => (hex(b), i.to_string()),
+            _ => (String::new(), String::new()),
+        };
         if row.available() {
             let bytes = row.bytes()?;
-            filename = format!("result-{:06}.txt", i + 1);
+            size = bytes.len().to_string();
             digest = hex(&bytes);
             bytes_type = match row.data {
                 Content::Recovered(_) if row.label == "Fragment" => "reconstructed_fragment_utf8",
                 Content::Recovered(_) => "available_candidate_bytes",
                 Content::Tab(..) => "reconstructed_tab_utf8",
-                Content::File(_) => "file_bytes",
+                Content::File(_) | Content::CheckedFile(..) => "file_bytes",
                 Content::Missing => "metadata_only",
             };
-            write(dest, &filename, &bytes, &mut manifest)?;
+            if copies {
+                filename = format!("result-{:06}.txt", i + 1);
+                write(dest, &filename, &bytes, &mut manifest)?;
+            }
         }
         findings.push_str(&format!(
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{buffer}\t{step}\t{size}\n",
             i + 1,
             cell(row.label),
             cell(row.condition()),
@@ -103,7 +133,7 @@ fn bundle(
         ));
     }
     write(dest, "findings.tsv", findings.as_bytes(), &mut manifest)?;
-    let run = format!("field\tvalue\nversion\t{}\nmode\t{}\ninput\t{}\nstarted_input_sha256\t{}\nfinished_input_sha256\t{}\nsource_integrity\tunchanged\nreport_utc\t{}\nresult_count\t{}\nstatus\t{}\nlimitation\tAvailable bytes do not prove original filename, completeness or ownership. Manifest is unsigned.\n", env!("CARGO_PKG_VERSION"), cell(kind), cell(&input.to_string_lossy()), before, after, chrono::Utc::now().to_rfc3339(), rows.len(), cell(scan_status));
+    let run = format!("field\tvalue\nversion\t{}\nmode\t{}\ninput\t{}\nstarted_input_sha256\t{}\nfinished_input_sha256\t{}\nsource_integrity\t{integrity}\ncopies_requested\t{copies}\nreport_utc\t{}\nresult_count\t{}\nstatus\t{}\nlimitation\tAvailable bytes do not prove original filename, completeness or ownership. Manifest is unsigned.\n", env!("CARGO_PKG_VERSION"), cell(kind), input, before, after, chrono::Utc::now().to_rfc3339(), rows.len(), cell(scan_status));
     write(dest, "run.tsv", run.as_bytes(), &mut manifest)?;
     // Last file is the completion marker; no manifest means an interrupted bundle.
     scan::save_new(&dest.join("SHA256SUMS.txt"), manifest.as_bytes())
@@ -123,7 +153,7 @@ pub fn inspect_tab(input: &Path, dest: &Path) -> Result<()> {
         .map(|w| format!("Partial · {w}"))
         .unwrap_or_else(|| "Parsed retained tab".into());
     let row = Row {
-        size: Some(note.text.len() as u64),
+        size: Some(bytes.len() as u64),
         label: if warning.is_some() {
             "Partial"
         } else {
@@ -165,7 +195,7 @@ pub fn verify(dir: &Path) -> Result<usize> {
     let m = manifest_path
         .symlink_metadata()
         .map_err(|_| "No complete manifest".to_string())?;
-    if !m.is_file() || !crate::scan::safe(&m) || m.len() > 2 * 1024 * 1024 {
+    if !m.is_file() || !crate::scan::safe(&m) || m.len() > 4 * 1024 * 1024 {
         return Err("Invalid manifest".into());
     }
     let manifest = fs::read_to_string(manifest_path).map_err(|e| e.to_string())?;
@@ -199,4 +229,48 @@ pub fn verify(dir: &Path) -> Result<usize> {
         }
     }
     Ok(seen.len())
+}
+
+/// Each copied tab gets an independently verifiable bundle. Never recurse.
+pub fn batch(input: &Path, dest: &Path) -> Result<()> {
+    let meta = input.symlink_metadata().map_err(|e| e.to_string())?;
+    if !meta.is_dir() || !scan::safe(&meta) {
+        return Err("Choose a non-linked directory of copied tabs".into());
+    }
+    let mut paths = Vec::new();
+    for entry in fs::read_dir(input).map_err(|e| e.to_string())? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        if path
+            .extension()
+            .is_some_and(|s| s.eq_ignore_ascii_case("bin"))
+        {
+            paths.push(path);
+        }
+    }
+    if paths.is_empty() {
+        return Err("No .bin files in this folder".into());
+    }
+    paths.sort();
+    fs::create_dir(dest).map_err(|e| format!("Choose a new output directory: {e}"))?;
+    let mut index = String::from("input\tbundle\tstatus\n");
+    let mut failed = 0;
+    for (i, path) in paths.iter().enumerate() {
+        let name = format!("tab-{:06}", i + 1);
+        let out = dest.join(&name);
+        let status = match inspect_tab(path, &out).and_then(|_| verify(&out)) {
+            Ok(_) => "verified".to_owned(),
+            Err(e) => {
+                failed += 1;
+                format!("failed: {e}")
+            }
+        };
+        let source = cell(&path.to_string_lossy());
+        index.push_str(&format!("{source}\t{name}\t{}\n", cell(&status)));
+    }
+    scan::save_new(&dest.join("index.tsv"), index.as_bytes())?;
+    println!("{} inputs, {failed} failed. See index.tsv.", paths.len());
+    if failed > 0 {
+        return Err("Batch incomplete. Check individual results.".into());
+    }
+    Ok(())
 }

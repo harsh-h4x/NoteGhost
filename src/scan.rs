@@ -24,6 +24,24 @@ pub fn decode(b: &[u8]) -> Result<String> {
             .collect::<Vec<_>>();
         return String::from_utf16(&units).map_err(|_| "Invalid UTF-16".into());
     }
+    // Conservative BOM-less UTF-16 preview for ASCII-heavy text.
+    if b.len() >= 8 && b.len() % 2 == 0 && b.contains(&0) {
+        for lane in [0, 1] {
+            let zeros = b.chunks_exact(2).filter(|p| p[lane] == 0).count();
+            if zeros * 4 < b.len() || b.chunks_exact(2).any(|p| p[1 - lane] == 0) {
+                continue;
+            }
+            let words: Vec<_> = b
+                .chunks_exact(2)
+                .map(|p| u16::from_le_bytes([p[1 - lane], p[lane]]))
+                .collect();
+            if let Ok(s) = String::from_utf16(&words) {
+                if s.chars().all(|c| !c.is_control() || c.is_whitespace()) {
+                    return Ok(s);
+                }
+            }
+        }
+    }
     if b.contains(&0) {
         return Err("Binary data or unsupported encoding".into());
     }
@@ -48,6 +66,7 @@ pub(crate) fn safe(m: &fs::Metadata) -> bool {
 pub enum Content {
     Recovered(Arc<Vec<u8>>),
     File(PathBuf),
+    CheckedFile(PathBuf, [u8; 32]),
     Tab(Arc<Vec<u8>>, usize),
     Missing,
 }
@@ -64,7 +83,7 @@ impl Row {
     pub fn read(&self) -> Result<String> {
         match &self.data {
             Content::Recovered(b) => decode(b),
-            Content::File(p) => decode(&read(p)?),
+            Content::File(_) | Content::CheckedFile(..) => decode(&self.bytes()?),
             Content::Tab(b, i) => Ok(crate::at_step(b, *i)?.text),
             Content::Missing => {
                 Err("Only a file record is available. No reliable text could be recovered.".into())
@@ -175,7 +194,7 @@ impl<F: FnMut(Event)> Scan<F> {
         self.rows += 1;
         (self.emit)(Event::Found(Row {
             size: match &data {
-                Content::File(p) => p.metadata().ok().map(|m| m.len()),
+                Content::File(p) | Content::CheckedFile(p, _) => p.metadata().ok().map(|m| m.len()),
                 Content::Tab(b, _) => Some(b.len() as u64),
                 _ => None,
             },
@@ -186,7 +205,7 @@ impl<F: FnMut(Event)> Scan<F> {
                 })
                 .map(|t| t.and_utc().with_timezone(&chrono::Local).naive_local())
                 .or_else(|| match &data {
-                    Content::File(p) => modified(p),
+                    Content::File(p) | Content::CheckedFile(p, _) => modified(p),
                     Content::Tab(..) => self.tab_time,
                     _ => None,
                 }),
@@ -410,7 +429,7 @@ impl<F: FnMut(Event)> Scan<F> {
                         "Saved",
                         path,
                         "Current .txt • editor unknown".into(),
-                        Content::File(p),
+                        Content::CheckedFile(p, hash),
                     )
                 } else {
                     let label = match self.seen.get(&key) {
@@ -421,7 +440,7 @@ impl<F: FnMut(Event)> Scan<F> {
                             _ => "Earlier copy",
                         },
                     };
-                    self.row(label, path, origin.into(), Content::File(p))
+                    self.row(label, path, origin.into(), Content::CheckedFile(p, hash))
                 }
             }
         }

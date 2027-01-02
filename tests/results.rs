@@ -215,3 +215,12 @@ fn cancelled_scan_does_not_emit_rows() {
     .walk(&tmp.0, &tmp.0, "Current", false);
     assert_eq!(count, 0);
 }
+
+#[test]
+fn bomless_preview_is_conservative() {
+    use noteghost::scan::decode;
+    assert_eq!(decode(b"T\0e\0s\0t\0").unwrap(), "Test");
+    assert_eq!(decode(b"\0T\0e\0s\0t").unwrap(), "Test");
+    assert!(decode(&[0; 16]).is_err());
+    assert!(decode(b"A\0B").is_err());
+}

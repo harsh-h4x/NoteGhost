@@ -139,3 +139,78 @@ fn cli_end_to_end() {
         .unwrap()
         .success());
 }
+
+#[test]
+fn batch_preserves_good_results_and_reports_failures() {
+    let t = Temp::new("batch");
+    let out = t.0.join("batch");
+    fs::write(t.0.join("a.bin"), include_bytes!("../examples/demo.bin")).unwrap();
+    fs::write(t.0.join("b.BIN"), b"invalid").unwrap();
+    assert!(evidence::batch(&t.0, &out).is_err());
+    assert_eq!(evidence::verify(&out.join("tab-000001")).unwrap(), 3);
+    let index = fs::read_to_string(out.join("index.tsv")).unwrap();
+    assert!(index.contains("failed:"));
+    assert!(index.contains("verified"));
+    assert!(evidence::batch(&t.0, &out).is_err());
+}
+
+#[test]
+fn changed_file_cannot_be_exported_as_scanned() {
+    use noteghost::scan::{Event, Scan};
+    let t = Temp::new("changed");
+    let path = t.0.join("note.txt");
+    fs::write(&path, "first").unwrap();
+    let mut rows = Vec::new();
+    Scan::new(|event| {
+        if let Event::Found(row) = event {
+            rows.push(row);
+        }
+    })
+    .walk(&t.0, &t.0, "Current", false);
+    assert_eq!(rows[0].read().unwrap(), "first");
+    fs::write(path, "other").unwrap();
+    assert!(rows[0].read().is_err());
+    assert!(rows[0].bytes().is_err());
+}
+
+#[test]
+fn report_only_verifies_without_writing_text() {
+    use noteghost::case;
+    use noteghost::scan::{Content, Row};
+    let t = Temp::new("report");
+    let row = Row {
+        label: "Saved",
+        path: "memo.txt".into(),
+        source: "Synthetic".into(),
+        time: None,
+        size: Some(6),
+        data: Content::Recovered(std::sync::Arc::new(b"sample".to_vec())),
+    };
+    let result = case::export_with_status(&t.0, vec![(3, row)], false, "Cancelled");
+    assert!(result.contains("0 copies"));
+    let dir = fs::read_dir(&t.0).unwrap().next().unwrap().unwrap().path();
+    assert_eq!(evidence::verify(&dir).unwrap(), 2);
+    let report = fs::read_to_string(dir.join("run.tsv")).unwrap();
+    assert!(report.contains("source_integrity\tnot_checked"));
+    assert!(report.contains("status\tCancelled"));
+    assert!(!dir.join("result-000001.txt").exists());
+}
+
+#[test]
+fn copied_tabs_match_known_utf8_bytes_and_quality() {
+    let t = Temp::new("known");
+    for (name, expected, partial) in [
+        ("demo", "NoteGhost • Demo 😀!", false),
+        ("partial", "NoteGhost • Demo 😀", true),
+    ] {
+        let input = PathBuf::from(format!("examples/{name}.bin"));
+        let dest = t.0.join(name);
+        evidence::inspect_tab(&input, &dest).unwrap();
+        assert_eq!(evidence::verify(&dest).unwrap(), 3);
+        let data = fs::read(dest.join("result-000001.txt")).unwrap();
+        assert_eq!(data, expected.as_bytes());
+        let report = fs::read_to_string(dest.join("findings.tsv")).unwrap();
+        assert_eq!(report.contains("Partial tab"), partial);
+        assert!(report.contains(&evidence::hash(&input).unwrap()));
+    }
+}

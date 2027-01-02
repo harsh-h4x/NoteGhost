@@ -25,6 +25,13 @@ jobs:
         run: cargo +stable test --locked --all-targets
       - name: Compile release binaries
         run: cargo +stable build --release --locked --bins
+      - name: Check offline case review and recovery against known bytes
+        shell: python
+        run: |
+          import os, subprocess, sys
+          binary = "target/release/noteghost-cli" + (".exe" if os.name == "nt" else "")
+          subprocess.run([sys.executable, "tools/test_review.py"], check=True)
+          subprocess.run([sys.executable, "tools/benchmark.py", binary, os.environ["NG_STAGED_NTFS"]], check=True)
       - name: Prepare Windows release archive
         if: runner.os == 'Windows'
         shell: pwsh
@@ -34,6 +41,8 @@ jobs:
           Copy-Item target/release/noteghost-cli.exe dist/package/NoteGhost-CLI.exe
           Copy-Item README.md, LICENSE, CHANGELOG.md, SECURITY.md, CONTRIBUTING.md dist/package
           Copy-Item docs, examples, assets -Recurse dist/package
+          New-Item -ItemType Directory -Path dist/package/tools | Out-Null
+          Copy-Item tools/*.py, tools/README.md dist/package/tools
           New-Item -ItemType Directory -Path dist/package/tests | Out-Null
           Copy-Item tests/staged.img.gz dist/package/tests
           Push-Location dist/package
