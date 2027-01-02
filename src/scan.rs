@@ -48,6 +48,7 @@ pub(crate) fn safe(m: &fs::Metadata) -> bool {
 pub enum Content {
     Recovered(Arc<Vec<u8>>),
     File(PathBuf),
+    CheckedFile(PathBuf, [u8; 32]),
     Tab(Arc<Vec<u8>>, usize),
     Missing,
 }
@@ -64,7 +65,7 @@ impl Row {
     pub fn read(&self) -> Result<String> {
         match &self.data {
             Content::Recovered(b) => decode(b),
-            Content::File(p) => decode(&read(p)?),
+            Content::File(_) | Content::CheckedFile(..) => decode(&self.bytes()?),
             Content::Tab(b, i) => Ok(crate::at_step(b, *i)?.text),
             Content::Missing => {
                 Err("Only a file record is available. No reliable text could be recovered.".into())
@@ -175,7 +176,9 @@ impl<F: FnMut(Event)> Scan<F> {
         self.rows += 1;
         (self.emit)(Event::Found(Row {
             size: match &data {
-                Content::File(p) => p.metadata().ok().map(|m| m.len()),
+                Content::File(p) | Content::CheckedFile(p, _) => {
+                    p.metadata().ok().map(|m| m.len())
+                }
                 Content::Tab(b, _) => Some(b.len() as u64),
                 _ => None,
             },
@@ -186,7 +189,7 @@ impl<F: FnMut(Event)> Scan<F> {
                 })
                 .map(|t| t.and_utc().with_timezone(&chrono::Local).naive_local())
                 .or_else(|| match &data {
-                    Content::File(p) => modified(p),
+                    Content::File(p) | Content::CheckedFile(p, _) => modified(p),
                     Content::Tab(..) => self.tab_time,
                     _ => None,
                 }),
@@ -410,7 +413,7 @@ impl<F: FnMut(Event)> Scan<F> {
                         "Saved",
                         path,
                         "Current .txt • editor unknown".into(),
-                        Content::File(p),
+                        Content::CheckedFile(p, hash),
                     )
                 } else {
                     let label = match self.seen.get(&key) {
@@ -421,7 +424,7 @@ impl<F: FnMut(Event)> Scan<F> {
                             _ => "Earlier copy",
                         },
                     };
-                    self.row(label, path, origin.into(), Content::File(p))
+                    self.row(label, path, origin.into(), Content::CheckedFile(p, hash))
                 }
             }
         }

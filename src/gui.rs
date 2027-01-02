@@ -111,8 +111,8 @@ impl Viewer {
         std::thread::spawn(move || {
             let _ = tx.send(match &row.data {
                 scan::Content::Recovered(b) => scan::decode(b).map(|s| (b.as_ref().clone(), s)),
-                scan::Content::File(p) => {
-                    scan::read(p).and_then(|b| scan::decode(&b).map(|s| (b, s)))
+                scan::Content::File(_) | scan::Content::CheckedFile(..) => {
+                    row.bytes().and_then(|b| scan::decode(&b).map(|s| (b, s)))
                 }
                 _ => row.read().map(|s| (s.as_bytes().to_vec(), s)),
             });

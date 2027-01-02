@@ -153,3 +153,22 @@ fn batch_preserves_good_results_and_reports_failures() {
     assert!(index.contains("verified"));
     assert!(evidence::batch(&t.0, &out).is_err());
 }
+
+#[test]
+fn changed_file_cannot_be_exported_as_scanned() {
+    use noteghost::scan::{Event, Scan};
+    let t = Temp::new("changed");
+    let path = t.0.join("note.txt");
+    fs::write(&path, "first").unwrap();
+    let mut rows = Vec::new();
+    Scan::new(|event| {
+        if let Event::Found(row) = event {
+            rows.push(row);
+        }
+    })
+    .walk(&t.0, &t.0, "Current", false);
+    assert_eq!(rows[0].read().unwrap(), "first");
+    fs::write(path, "other").unwrap();
+    assert!(rows[0].read().is_err());
+    assert!(rows[0].bytes().is_err());
+}

@@ -16,9 +16,7 @@ fn main() -> ExitCode {
             println!("NoteGhost {}", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
         }
-        [cmd, input, dest] if cmd == "batch" => {
-            evidence::batch(Path::new(input), Path::new(dest))
-        }
+        [cmd, input, dest] if cmd == "batch" => evidence::batch(Path::new(input), Path::new(dest)),
         [cmd, input, dest] if cmd == "tab" => {
             evidence::inspect_tab(Path::new(input), Path::new(dest))
         }

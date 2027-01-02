@@ -1,5 +1,5 @@
-use crate::scan::{self, Content, Row};
 use crate::evidence;
+use crate::scan::{self, Content, Row};
 use std::path::Path;
 impl Row {
     pub fn personal(&self) -> bool {
@@ -55,7 +55,7 @@ impl Row {
             "Partial" => "Partial tab",
             _ => match self.data {
                 Content::Tab(..) => "Reconstructed tab",
-                Content::File(..) => "File copy",
+                Content::File(..) | Content::CheckedFile(..) => "File copy",
                 _ => "Unverified",
             },
         }
@@ -78,6 +78,15 @@ impl Row {
         match &self.data {
             Content::Recovered(b) => Ok(b.as_ref().clone()),
             Content::File(p) => scan::read(p),
+            Content::CheckedFile(p, expected) => {
+                use sha2::{Digest, Sha256};
+                let bytes = scan::read(p)?;
+                let digest: [u8; 32] = Sha256::digest(&bytes).into();
+                if &digest != expected {
+                    return Err("File changed since scan. Rescan before export.".into());
+                }
+                Ok(bytes)
+            }
             _ => self.read().map(String::into_bytes),
         }
     }

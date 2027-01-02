@@ -110,7 +110,7 @@ pub(crate) fn export_rows(
                 Content::Recovered(_) if row.label == "Fragment" => "reconstructed_fragment_utf8",
                 Content::Recovered(_) => "available_candidate_bytes",
                 Content::Tab(..) => "reconstructed_tab_utf8",
-                Content::File(_) => "file_bytes",
+                Content::File(_) | Content::CheckedFile(..) => "file_bytes",
                 Content::Missing => "metadata_only",
             };
             if copies {
