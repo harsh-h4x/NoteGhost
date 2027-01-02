@@ -24,6 +24,24 @@ pub fn decode(b: &[u8]) -> Result<String> {
             .collect::<Vec<_>>();
         return String::from_utf16(&units).map_err(|_| "Invalid UTF-16".into());
     }
+    // Conservative BOM-less UTF-16 preview for ASCII-heavy text.
+    if b.len() >= 8 && b.len() % 2 == 0 && b.contains(&0) {
+        for lane in [0, 1] {
+            let zeros = b.chunks_exact(2).filter(|p| p[lane] == 0).count();
+            if zeros * 4 < b.len() || b.chunks_exact(2).any(|p| p[1 - lane] == 0) {
+                continue;
+            }
+            let words: Vec<_> = b
+                .chunks_exact(2)
+                .map(|p| u16::from_le_bytes([p[1 - lane], p[lane]]))
+                .collect();
+            if let Ok(s) = String::from_utf16(&words) {
+                if s.chars().all(|c| !c.is_control() || c.is_whitespace()) {
+                    return Ok(s);
+                }
+            }
+        }
+    }
     if b.contains(&0) {
         return Err("Binary data or unsupported encoding".into());
     }

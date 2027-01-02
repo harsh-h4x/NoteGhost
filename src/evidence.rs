@@ -195,7 +195,7 @@ pub fn verify(dir: &Path) -> Result<usize> {
     let m = manifest_path
         .symlink_metadata()
         .map_err(|_| "No complete manifest".to_string())?;
-    if !m.is_file() || !crate::scan::safe(&m) || m.len() > 2 * 1024 * 1024 {
+    if !m.is_file() || !crate::scan::safe(&m) || m.len() > 4 * 1024 * 1024 {
         return Err("Invalid manifest".into());
     }
     let manifest = fs::read_to_string(manifest_path).map_err(|e| e.to_string())?;

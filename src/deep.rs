@@ -56,6 +56,9 @@ impl Disk {
                 continue;
             }
             let take = (len - pos).min(n - out.len());
+            if out.is_empty() && take == n {
+                return self.read(start + pos, take);
+            }
             out.extend(self.read(start + pos, take)?);
             pos = 0;
             if out.len() == n {
