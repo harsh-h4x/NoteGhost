@@ -1,5 +1,5 @@
 use crate::scan::{self, Content, Row};
-use sha2::{Digest, Sha256};
+use crate::evidence;
 use std::path::Path;
 impl Row {
     pub fn personal(&self) -> bool {
@@ -82,80 +82,32 @@ impl Row {
         }
     }
 }
-fn field(s: &str) -> String {
-    let mut v = crate::review::reveal(s).replace(['\t', '\r', '\n'], " ");
-    if v.trim_start().starts_with(['+', '-', '=', '@']) {
-        v.insert(0, '\'')
-    }
-    v
-}
 pub fn export(folder: &Path, items: Vec<(usize, Row)>, copies: bool) -> String {
-    let mut saved = 0;
-    let mut failures = 0;
-    let mut report="ID\tPath\tStatus\tCondition\tLocal reference time\tSize\tSource and evidence\tSHA256 of available bytes\tOutput\tReport UTC\n".to_owned();
-    let now = chrono::Utc::now().to_rfc3339();
+    export_with_status(folder, items, copies, "Scan status unavailable")
+}
+
+pub fn export_with_status(
+    folder: &Path,
+    items: Vec<(usize, Row)>,
+    copies: bool,
+    status: &str,
+) -> String {
     let dir = folder.join(format!(
         "NoteGhost-{}",
         chrono::Utc::now().format("%Y%m%d-%H%M%S-%f")
     ));
-    if let Err(e) = std::fs::create_dir(&dir) {
-        return format!("Cannot create export folder · {e}");
-    }
-    for (i, r) in items {
-        let mut hash = String::new();
-        let mut status = String::from("Metadata only");
-        if r.available() {
-            match r.bytes() {
-                Err(e) => {
-                    failures += 1;
-                    status = e
-                }
-                Ok(b) => {
-                    hash = format!("{:x}", Sha256::digest(&b));
-                    status = "Report only".into();
-                    if copies {
-                        let base = r
-                            .path
-                            .rsplit(['/', '\\'])
-                            .next()
-                            .unwrap_or("note")
-                            .trim_end_matches(".txt")
-                            .chars()
-                            .filter(|c| c.is_alphanumeric() || " .-_".contains(*c))
-                            .take(60)
-                            .collect::<String>();
-                        let name = format!("{i:06}-{base}.txt");
-                        match scan::save_new(&dir.join(&name), &b) {
-                            Ok(()) => {
-                                saved += 1;
-                                status = name
-                            }
-                            Err(e) => {
-                                failures += 1;
-                                status = e
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        report.push_str(&format!(
-            "{i}\t{}\t{}\t{}\t{}\t{}\t{}\t{hash}\t{}\t{now}\n",
-            field(&r.path),
-            r.label,
-            r.condition(),
-            r.time.map(|t| t.to_string()).unwrap_or_default(),
-            r.size_label(),
-            field(&r.source),
-            field(&status)
-        ));
-    }
-    match scan::save_new(&dir.join("Report.tsv"), report.as_bytes()) {
-        Ok(()) => format!(
-            "Report saved · {saved} copies · {failures} errors · {}",
+    let rows: Vec<_> = items.into_iter().map(|(_, row)| row).collect();
+    let saved = if copies {
+        rows.iter().filter(|r| r.available()).count()
+    } else {
+        0
+    };
+    match evidence::export_rows(&dir, None, "gui_selection", status, &rows, copies) {
+        Ok(()) => format!("Bundle saved · {saved} copies · {}", dir.display()),
+        Err(e) => format!(
+            "Export failed · {e} · check for incomplete output at {}",
             dir.display()
         ),
-        Err(e) => format!("Report failed · {e} · {saved} copies in {}", dir.display()),
     }
 }
 
@@ -164,8 +116,8 @@ mod tests {
     use super::*;
     #[test]
     fn report_safety() {
-        assert_eq!(field("=1+2\tmore\n"), "'=1+2 more ");
-        assert_eq!(field("note"), "note");
+        assert_eq!(evidence::cell("=1+2\tmore\n"), "'=1+2 more ");
+        assert_eq!(evidence::cell("note"), "note");
     }
     #[test]
     fn metadata_only() {
@@ -190,8 +142,8 @@ mod tests {
             .unwrap()
             .unwrap()
             .path();
-        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
-        assert!(std::fs::read_to_string(out.join("Report.tsv"))
+        assert_eq!(evidence::verify(&out).unwrap(), 2);
+        assert!(std::fs::read_to_string(out.join("findings.tsv"))
             .unwrap()
             .contains("Metadata only"));
         std::fs::remove_dir_all(dir).unwrap();

@@ -139,3 +139,17 @@ fn cli_end_to_end() {
         .unwrap()
         .success());
 }
+
+#[test]
+fn batch_preserves_good_results_and_reports_failures() {
+    let t = Temp::new("batch");
+    let out = t.0.join("batch");
+    fs::write(t.0.join("a.bin"), include_bytes!("../examples/demo.bin")).unwrap();
+    fs::write(t.0.join("b.BIN"), b"invalid").unwrap();
+    assert!(evidence::batch(&t.0, &out).is_err());
+    assert_eq!(evidence::verify(&out.join("tab-000001")).unwrap(), 3);
+    let index = fs::read_to_string(out.join("index.tsv")).unwrap();
+    assert!(index.contains("failed:"));
+    assert!(index.contains("verified"));
+    assert!(evidence::batch(&t.0, &out).is_err());
+}

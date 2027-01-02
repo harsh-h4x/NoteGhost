@@ -295,7 +295,8 @@ if !self.order.is_empty(){
  else{
  let items=self.visible.iter().filter(|i|!copies||self.marked.contains(*i)).map(|&i|(i+1,self.rows[i].clone())).collect();
  let (tx,rx)=channel();self.writing=Some(rx);self.notice="Writing export…".into();
- std::thread::spawn(move||{let _=tx.send(noteghost::case::export(&folder,items,copies));});
+ let status=self.status.clone();
+ std::thread::spawn(move||{let _=tx.send(noteghost::case::export_with_status(&folder,items,copies,&status));});
  }
  }
  }

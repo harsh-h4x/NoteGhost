@@ -108,10 +108,11 @@ fn recycle_and_report() {
                 .find(|p| p.is_dir())
                 .unwrap();
             assert_eq!(
-                fs::read(dir.join("000001-memo.txt")).unwrap(),
+                fs::read(dir.join("result-000001.txt")).unwrap(),
                 b"inline note\n"
             );
-            let report = fs::read_to_string(dir.join("Report.tsv")).unwrap();
+            assert_eq!(noteghost::evidence::verify(&dir).unwrap(), 4);
+            let report = fs::read_to_string(dir.join("findings.tsv")).unwrap();
             assert_eq!(report.lines().count(), 3);
             assert!(report.contains(original));
         } else {
