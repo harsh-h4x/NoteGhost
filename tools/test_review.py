@@ -8,6 +8,8 @@ import tempfile
 import unittest
 
 import review
+from partition import extract
+from summary import summarize
 
 
 class Review(unittest.TestCase):
@@ -37,12 +39,24 @@ class Review(unittest.TestCase):
         for suffix in ('csv', 'html', 'json'):
             self.cli('export', self.case, self.root / ('r.' + suffix), '--bookmarks')
         self.assertTrue(json.loads((self.root / 'r.json').read_text())[0]['bookmark'])
+        self.assertEqual(summarize(json.loads((self.root / 'r.json').read_text()))['bookmarked'], 1)
         self.assertIn("'=1+1", (self.root / 'r.csv').read_text())
         self.assertIn('&lt;script&gt;', (self.root / 'r.html').read_text())
         self.cli('check', self.case)
         self.cli('export', self.case, self.bundle / 'r.csv', ok=False)
         (self.bundle / 'run.tsv').write_bytes(b'changed')
         self.cli('check', self.case, ok=False)
+
+    def test_partition(self):
+        source, dest = self.root / 'disk.raw', self.root / 'part.img'
+        source.write_bytes(b'prefixDATAtrailer')
+        result = extract(source, dest, 6, 4)
+        self.assertEqual(dest.read_bytes(), b'DATA')
+        self.assertEqual(result['partition_sha256'], review.digest(dest))
+        with self.assertRaises(FileExistsError):
+            extract(source, dest, 6, 4)
+        with self.assertRaises(ValueError):
+            extract(source, self.root / 'other', 6, 100)
 
     @unittest.skipUnless(shutil.which('openssl'), 'OpenSSL unavailable')
     def test_detached(self):

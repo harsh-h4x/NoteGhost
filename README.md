@@ -11,6 +11,8 @@
 
 ## Development builds
 
+Use `NoteGhost.exe --basic` for single-tab export through native Windows dialogs. The optional [offline review companion](tools/README.md) supports persistent cases, bookmarks, annotations, local timelines, CSV/JSON/HTML reports, detached signatures and raw partition extraction. Python 3.10+ is required for these companion tools. The full viewer still needs OpenGL. Desktop validation remains pending.
+
 The source branch adds `noteghost-cli batch <copied-tab-folder> <new-output-directory>` and CLI verification of Windows GUI bulk exports. The published 1.0.0-rc.1 archives predate these changes. See the [user guide](docs/USER_GUIDE.md) for report changes, verification scope and partial results.
 
 ## CLI demonstration

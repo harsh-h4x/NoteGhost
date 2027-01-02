@@ -40,7 +40,9 @@ jobs:
           Copy-Item target/release/noteghost.exe dist/package/NoteGhost.exe
           Copy-Item target/release/noteghost-cli.exe dist/package/NoteGhost-CLI.exe
           Copy-Item README.md, LICENSE, CHANGELOG.md, SECURITY.md, CONTRIBUTING.md dist/package
-          Copy-Item docs, examples, assets, tools -Recurse dist/package
+          Copy-Item docs, examples, assets -Recurse dist/package
+          New-Item -ItemType Directory -Path dist/package/tools | Out-Null
+          Copy-Item tools/*.py, tools/README.md dist/package/tools
           New-Item -ItemType Directory -Path dist/package/tests | Out-Null
           Copy-Item tests/staged.img.gz dist/package/tests
           Push-Location dist/package
