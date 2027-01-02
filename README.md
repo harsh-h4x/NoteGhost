@@ -9,6 +9,10 @@
 
 > **Release candidate.** This project recovers surviving artifacts; it does not guarantee undelete. The Windows executable is unsigned. See the validation matrix for what has and has not been tested.
 
+## Development builds
+
+The source branch adds `noteghost-cli batch <copied-tab-folder> <new-output-directory>` and CLI verification of Windows GUI bulk exports. The published 1.0.0-rc.1 archives predate these changes. See the [user guide](docs/USER_GUIDE.md) for report changes, verification scope and partial results.
+
 ## CLI demonstration
 
 <div align="center">

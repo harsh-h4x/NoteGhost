@@ -176,9 +176,7 @@ impl<F: FnMut(Event)> Scan<F> {
         self.rows += 1;
         (self.emit)(Event::Found(Row {
             size: match &data {
-                Content::File(p) | Content::CheckedFile(p, _) => {
-                    p.metadata().ok().map(|m| m.len())
-                }
+                Content::File(p) | Content::CheckedFile(p, _) => p.metadata().ok().map(|m| m.len()),
                 Content::Tab(b, _) => Some(b.len() as u64),
                 _ => None,
             },
